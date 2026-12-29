@@ -111,7 +111,7 @@ const LABEL={settings:'설정',home:'홈',students:'학생관리',billing:'정�
 const ICON={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.2c2.7.2 4.5 2 4.5 4.8"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',billing:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
  progress:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',homework:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'};
-const BUILD='20261229-4';
+const BUILD='20261229-5';
 /* iOS keeps old copies of this page; if the server has a newer BUILD, reload through a fresh URL */
 fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
@@ -151,7 +151,7 @@ const remaining=l=>l.settlement_id&&(l.status==='scheduled'||(l.status==='absent
 const billable=l=>!l.is_makeup&&['scheduled','present','noshow'].includes(l.status);
 function billing(s){const t=todayS(),sets=S.d.settlements.filter(x=>x.student_id===s.id).sort((a,b)=>a.created_at<b.created_at?1:-1),last=sets[0],ls=lessonsOf(s.id);
   let ready=false,calc=null,next=null,unit=[],used=0,unc=[],paid=null;
-  if(s.pay_type==='month'){const d=pd(t),ld=(y,m)=>new Date(y,m+1,0).getDate();let y=d.getFullYear(),m=d.getMonth(),dd=Math.min(s.settle_day,ld(y,m));
+  if(s.pay_type==='month'){const d=pd(s.start_date&&s.start_date>t?s.start_date:t),ld=(y,m)=>new Date(y,m+1,0).getDate();let y=d.getFullYear(),m=d.getMonth(),dd=Math.min(s.settle_day,ld(y,m));
     if(d.getDate()<dd){m--;if(m<0){m=11;y--}dd=Math.min(s.settle_day,ld(y,m))}
     const D0=fmt(new Date(y,m,dd)),ny=m===11?y+1:y,nm=(m+1)%12,D1=fmt(new Date(ny,nm,Math.min(s.settle_day,ld(ny,nm)))),e=pd(D1);e.setDate(e.getDate()-1);
     const from=s.start_date&&s.start_date>D0?s.start_date:D0,to=fmt(e);calc=calcRange(s,from,to);next=D1;
