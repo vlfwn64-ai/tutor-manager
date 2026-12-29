@@ -27,7 +27,7 @@ h1{margin:0 0 14px;font-size:24px}h2{margin:18px 0 8px;font-size:16px}
 input,select,textarea{width:100%;min-height:44px;border:1px solid #cfd6d3;border-radius:10px;padding:0 12px;background:#fff}
 textarea{padding:10px 12px;min-height:72px}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-.flex{display:flex;gap:8px;flex-wrap:wrap}.flex>*{flex:1}
+.flex{display:flex;gap:8px;flex-wrap:wrap}.flex>*{flex:1;min-width:0}.flex>.btn{flex:1 1 auto;white-space:nowrap}.flex>input{flex:3 1 0}
 /* nav */
 #nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid #d5dbd9;display:flex;align-items:center;z-index:5}
 #nav.hide{display:none}
@@ -45,7 +45,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .cal .w{font-size:12px;color:var(--mut);padding:4px 0}
 .cd{height:48px;border:2px solid transparent;border-radius:12px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:background .2s,transform .12s}
 .cd:active{transform:scale(.9)}.cd span{font-size:14px}.cd em{display:flex;gap:2px;height:8px;align-items:center;font-style:normal}
-.cd{position:relative}.sm{position:absolute;top:1px;right:3px;font-size:9px;font-weight:700;line-height:1;text-decoration:none;border-radius:4px;padding:2px 3px;color:#fff}
+.cd{position:relative}.sdm{position:absolute;top:1px;right:3px;font-size:9px;font-weight:700;line-height:1;text-decoration:none;border-radius:4px;padding:2px 3px;color:#fff}
 .cd.sel{background:#cfe9e4}.cd.today{border-color:var(--t)}
 .df{width:7px;height:7px;border-radius:50%}.dr{width:7px;height:7px;border-radius:50%;border:2px solid;box-sizing:border-box}.dx{font-size:11px;line-height:8px}
 .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:8px}
@@ -162,7 +162,7 @@ function calHtml(m){const sm=settleMap(),[y,mo]=S.ym.split('-').map(Number),firs
   let c='';for(let i=0;i<first;i++)c+='<i></i>';
   for(let d=1;d<=n;d++){const ds=`${S.ym}-${String(d).padStart(2,'0')}`,dots=S.d.lessons.filter(l=>l.day===ds).slice(0,4).map(l=>{const col=stu(l.student_id).color,v=lv(l);
     return v.sh==='x'?`<b class="dx" style="color:${col}">×</b>`:v.sh==='ring'?`<b class="dr" style="border-color:${col}"></b>`:`<b class="df" style="background:${col}"></b>`}).join('');
-    const sd=sm[ds];c+=`<button class="cd${ds===S.sel?' sel':''}${ds===t?' today':''}" data-act="pick" data-v="${ds}" aria-label="${mo}월 ${d}일${sd?', 정산일':''}"><span>${d}</span><em>${dots}</em>${sd?`<s class="sm" style="background:${sd.every(x=>x.done)?'#9aa5a1':'#d9822b'}">₩</s>`:''}</button>`}
+    const sd=sm[ds];c+=`<button class="cd${ds===S.sel?' sel':''}${ds===t?' today':''}" data-act="pick" data-v="${ds}" aria-label="${mo}월 ${d}일${sd?', 정산일':''}"><span>${d}</span><em>${dots}</em>${sd?`<s class="sdm" style="background:${sd.every(x=>x.done)?'#9aa5a1':'#d9822b'}">₩</s>`:''}</button>`}
   const names=S.d.students.length>1||S.role==='t'?S.d.students.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join(''):'';
   return `<div class="card cal"><div class="hd"><button data-act="mon" data-v="-1" aria-label="이전 달">◀</button><b>${y}년 ${mo}월</b><button data-act="mon" data-v="1" aria-label="다음 달">▶</button></div>
   <div class="g">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}</div><div class="g${m?' m':''}">${c}</div>
