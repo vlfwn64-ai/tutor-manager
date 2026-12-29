@@ -117,7 +117,7 @@ const LABEL={settings:'설정',home:'홈',students:'학생관리',billing:'정�
 const ICON={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.2c2.7.2 4.5 2 4.5 4.8"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',billing:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
  progress:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',homework:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'};
-const BUILD='20261229-20';
+const BUILD='20261229-21';
 /* iOS keeps old copies of this page; if the server has a newer BUILD, reload through a fresh URL */
 fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
@@ -200,7 +200,7 @@ function calHtml(m){const sm=settleMap(),[y,mo]=S.ym.split('-').map(Number),firs
   let c='';for(let i=0;i<first;i++)c+='<i></i>';
   for(let d=1;d<=n;d++){const ds=`${S.ym}-${String(d).padStart(2,'0')}`,dots=S.d.lessons.filter(l=>l.day===ds).slice(0,4).map(l=>{const col=stu(l.student_id).color,v=lv(l);
     return v.sh==='x'?`<b class="dx" style="color:${col}">×</b>`:v.sh==='ring'?`<b class="dr" style="border-color:${col}"></b>`:`<b class="df" style="background:${col}"></b>`}).join('');
-    const sd=sm[ds];c+=`<button class="cd${ds===S.sel?' sel':''}${ds===t?' today':''}" data-act="pick" data-v="${ds}" aria-label="${mo}월 ${d}일${sd?', 정산일':''}"><span>${d}</span><em>${dots}</em>${sd?sd.map((x,i)=>`<s class="sdm" style="right:${3+i*15}px;background:${x.s.color};opacity:${x.done?.4:1}">₩</s>`).join(''):''}</button>`}
+    const sd=sm[ds];c+=`<button class="cd${ds===S.sel?' sel':''}${ds===t?' today':''}" data-act="pick" data-v="${ds}" aria-label="${mo}월 ${d}일${sd?', 정산일':''}"><span>${d}</span><em>${dots}</em>${sd?sd.map((x,i)=>`<s class="sdm" style="right:${3+i*15}px;background:${x.done?pastel(x.s.color,.5):x.s.color}">₩</s>`).join(''):''}</button>`}
   const names=S.d.students.length>1||S.role==='t'?S.d.students.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join(''):'';
   return `<div class="card cal"><div class="hd"><button data-act="mon" data-v="-1" aria-label="이전 달"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>${y}년 ${mo}월</b><button data-act="mon" data-v="1" aria-label="다음 달"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="g">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}</div><div class="g${m?' m':''}">${c}</div>
@@ -208,6 +208,7 @@ function calHtml(m){const sm=settleMap(),[y,mo]=S.ym.split('-').map(Number),firs
 
 /* ---------- views ---------- */
 const V={};
+const pastel=(h,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-k)+255*k).toString(16).padStart(2,'0')).join('');
 const endT=(t,h)=>{const m=(+t.slice(0,2)*60+ +t.slice(3,5)+Math.round((h||1)*60))%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function lessonCard(l,edit){const s=stu(l.student_id),v=lv(l);let b='';
   if(edit){
@@ -229,7 +230,7 @@ V.home=()=>{const t=todayS(),isT=S.role==='t',ls=S.d.lessons.filter(l=>l.day===S
     if(S.role==='p'){const b=billing(s);
       extra+=`<div class="card" role="button" tabindex="0" data-act="nav" data-v="billing" style="cursor:pointer"><div class="row"><b>이번 정산</b>${chip(['진행 중','정산 가능','입금 대기','입금 완료'][b.step],'#d7e6ff')}</div>${stepper(b.step)}</div>`}
   }
-  const sdl=(isT?settleMap()[S.sel]:null)||[],sdh=sdl.map(x=>`<div class="card" style="border-left:5px solid ${x.s.color}80;background:${x.s.color}14"><div class="row"><div><b>정산일 · ${esc(x.s.name)}</b><div class="mut">${x.s.pay_type==='month'?`매월 ${x.s.settle_day}일 정산`:`${x.s.settle_count}회 단위 정산 시점`}${x.done?' · 정산 완료':''}</div></div><button class="btn sm" data-act="open" data-v="${x.s.id}">정산 보기</button></div></div>`).join('');
+  const sdl=(isT?settleMap()[S.sel]:null)||[],sdh=sdl.map(x=>`<div class="card" style="border-left:5px solid ${pastel(x.s.color,.5)}"><div class="row"><div><b>정산일 · ${esc(x.s.name)}</b><div class="mut">${x.s.pay_type==='month'?`매월 ${x.s.settle_day}일 정산`:`${x.s.settle_count}회 단위 정산 시점`}${x.done?' · 정산 완료':''}</div></div><button class="btn sm" data-act="open" data-v="${x.s.id}">정산 보기</button></div></div>`).join('');
   const days=sdh+(ls.length?ls.map(l=>lessonCard(l,isT)).join(''):`<div class="card"><div class="mut">${md(S.sel)} 수업이 없어요</div>${isT?'<button class="btn" style="width:100%;margin-top:10px" data-act="xmk">이 날 보강 잡기</button>':''}</div>`);
   return top+calHtml(S.calAnim)+extra+`<div style="height:12px"></div>`+days};
 V.students=()=>{const cards=S.d.students.map(s=>{const b=billing(s),nx=S.d.lessons.filter(l=>l.student_id===s.id&&l.status==='scheduled'&&l.day>=todayS()).sort((a,b)=>(a.day+a.start_time)<(b.day+b.start_time)?-1:1)[0];
