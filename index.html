@@ -10,12 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--t:#1f7a6d;--bg:#f4f6f5;--ink:#1d2624;--mut:#5b6663;--line:#e3e8e6;--ease:cubic-bezier(.2,.8,.2,1)}
-html{touch-action:manipulation}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}body.nonav #screen{padding-bottom:16px}html.fit,html.fit body{overflow:hidden;overscroll-behavior:none}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#e9eceb;font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 #app{max-width:480px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;overflow-x:hidden}
-#screen{padding:16px 16px 100px;min-height:100vh}
+#screen{padding:16px 16px 100px;min-height:100vh;min-height:100dvh}
 h1{margin:0 0 14px;font-size:24px}h2{margin:18px 0 8px;font-size:16px}
 .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.12);margin-bottom:10px}
 .mut{color:var(--mut);font-size:13px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -117,7 +117,7 @@ const LABEL={settings:'설정',home:'홈',students:'학생관리',billing:'정�
 const ICON={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.2c2.7.2 4.5 2 4.5 4.8"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',billing:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
  progress:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',homework:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'};
-const BUILD='20261229-16';
+const BUILD='20261229-17';
 /* iOS keeps old copies of this page; if the server has a newer BUILD, reload through a fresh URL */
 fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
@@ -321,7 +321,7 @@ const isPush=v=>v==='detail'||v==='add',tabOf=v=>isPush(v)?'students':v;
 function go(v,extra={}){const o=NAV[S.role],from=S.view;let dir;
   if(isPush(v))dir='push';else if(isPush(from))dir='pop';else dir=o.indexOf(v)>o.indexOf(from)?'r':'l';
   S.view=v;Object.assign(S,extra);S.anim=dir;render();scrollTo(0,0)}
-function drawNav(){const n=$('#nav');if(!S.d){n.className='hide';n.innerHTML='';n.dataset.role='';return}
+function drawNav(){const n=$('#nav');document.body.classList.toggle('nonav',!S.d);if(!S.d){n.className='hide';n.innerHTML='';n.dataset.role='';return}
   if(n.dataset.role!==S.role){n.dataset.role=S.role;n.innerHTML=NAV[S.role].map(v=>`<button class="nt" data-act="nav" data-v="${v}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg><span>${LABEL[v]}</span></button>`).join('')}
   n.className='';n.querySelectorAll('.nt').forEach(b=>{const on=b.dataset.v===tabOf(S.view);b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
 function render(){const sc=$('#screen');drawNav();let keep=null;if(S.view==='detail'&&!S.noKeep){keep={};document.querySelectorAll('#screen [data-keep]').forEach(e=>keep[e.id]=e.value)}S.noKeep=false;
@@ -475,6 +475,8 @@ addEventListener('pointerup',async()=>{if(!dg)return;const r=dg.r;dg=null;r.clas
   const o=S.d.books.filter(b=>b.student_id===S.did),rest=S.d.books.filter(b=>b.student_id!==S.did);S.d.books=[...rest,...ids.map(i=>o.find(b=>b.id===i)),...o.filter(b=>!ids.includes(b.id))];
   rpc('t_do',{p_token:S.tok,p_op:'book_order',p_a:{student_id:S.did,ids}}).catch(()=>toast('순서를 저장하지 못했어요'))});
 document.addEventListener('touchmove',e=>{if(dg)e.preventDefault()},{passive:false});
+const fitLock=()=>{const h=document.documentElement;h.classList.remove('fit');if(h.scrollHeight<=innerHeight+1)h.classList.add('fit')};
+new ResizeObserver(fitLock).observe($('#screen'));addEventListener('resize',fitLock);document.fonts&&document.fonts.ready.then(fitLock);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 let sx=0,sy=0,st0=0,tg=null;
 document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st0=Date.now();tg=e.touches.length===1?e.target:null},{passive:true});
