@@ -102,7 +102,10 @@ const todayS=()=>new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'});
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const WD='일월화수목금토',md=s=>{const d=pd(s);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`},hm=t=>t.slice(0,5);
-const COLORS=[['청록','#1f7a6d'],['주황','#c25e00'],['파랑','#2f6fdb'],['보라','#8a4fc7'],['분홍','#c2336b'],['올리브','#7a6a00']];
+const COLORS=[['주황','#c25e00'],['파랑','#2f6fdb'],['보라','#8a4fc7'],['분홍','#c2336b'],['올리브','#7a6a00'],['연두','#4c9a2a']];
+const hwText=h=>{const b=h.book_id&&S.d.books.find(x=>x.id===h.book_id);return (b?`[${b.title}] `:'')+h.title};
+const thumb=(b,w=40)=>{const h=Math.round(w*1.35);return b.cover?`<img src="${esc(b.cover)}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:6px;flex:none">`:`<div aria-hidden="true" style="width:${w}px;height:${h}px;border-radius:6px;background:#e3e8e6;color:#8c9793;display:flex;align-items:center;justify-content:center;font-size:${Math.round(w/2.4)}px;flex:none">▤</div>`};
+function readCover(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};im.onerror=no;im.src=r.result};r.onerror=no;r.readAsDataURL(f)})}
 const NAV={t:['settings','home','students'],p:['billing','home','progress'],s:['homework','home','progress']};
 const LABEL={settings:'설정',students:'학생관리',billing:'정산',progress:'진도·숙제',homework:'숙제'};
 const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
@@ -190,7 +193,7 @@ V.home=()=>{const t=todayS(),isT=S.role==='t',ls=S.d.lessons.filter(l=>l.day===S
     if(S.role==='p'){const b=billing(s),mm=t.slice(0,7),mo=lessonsOf(s.id).filter(l=>l.day.startsWith(mm)),c=k=>mo.filter(l=>l.status===k).length;
       top+=`<div class="card"><div class="row"><b>이번 정산</b>${chip(['진행 중','정산 가능','입금 대기','입금 완료'][b.step],'#d7e6ff')}</div>${stepper(b.step)}</div>
       <div class="card"><b>이번 달 출결</b><div class="flex" style="margin-top:8px">${chip('출석 '+c('present'),'#d5eee9')}${chip('사전 결석 '+c('absent_pre'),'#ffd9d4')}${chip('노쇼 '+c('noshow'),'#ffd0cc')}</div></div>`}
-    else{const hw=S.d.homeworks.filter(h=>!h.result);top+=`<div class="card"><b>이번 숙제</b>${hw.length?hw.map(h=>`<div style="margin-top:6px">• ${esc(h.title)}</div>`).join(''):'<div class="mut">남은 숙제가 없어요</div>'}</div>`}}
+    else{const hw=S.d.homeworks.filter(h=>!h.result);top+=`<div class="card"><b>이번 숙제</b>${hw.length?hw.map(h=>`<div style="margin-top:6px">• ${esc(hwText(h))}</div>`).join(''):'<div class="mut">남은 숙제가 없어요</div>'}</div>`}}
   const sdl=(isT?settleMap()[S.sel]:null)||[],sdh=sdl.map(x=>`<div class="card" style="border-left:5px solid #d9822b"><div class="row"><div><b>정산일 · ${esc(x.s.name)}</b><div class="mut">${x.s.pay_type==='month'?`매월 ${x.s.settle_day}일 정산`:`${x.s.settle_count}회 단위 정산 시점`}${x.done?' · 정산 완료':''}</div></div><button class="btn sm" data-act="open" data-v="${x.s.id}">정산 보기</button></div></div>`).join('');
   const days=sdh+(ls.length?ls.map(l=>lessonCard(l,isT)).join(''):`<div class="card mut">${md(S.sel)} 수업이 없어요</div>`);
   return top+calHtml(S.calAnim)+`<div class="row" style="margin:16px 0 8px"><h2 style="margin:0">${md(S.sel)} 수업</h2>${isT?'<button class="btn sm" data-act="sched">일정편집</button>':''}</div>`+days};
@@ -243,12 +246,13 @@ V.detail=()=>{const s=stu(S.did);if(!s){S.view='students';return V.students()}co
   <div style="text-align:center"><b>${md(cur.day)} ${hm(cur.start_time)}</b><div class="mut" style="font-size:12px">${nth?nth+'회차 · ':''}${lv(cur).t}</div></div>
   <button class="btn g sm" data-act="lnav" data-v="1" ${i>=nl.length-1?'disabled':''} aria-label="다음 수업">다음 ▶</button></div>
   <div class="sec" style="margin-top:6px"><div class="row"><b>저번 숙제 확인</b><b id="hwpct">${ppct==null?'-':ppct+'%'}</b></div><div class="bar"><i id="hwbar" style="width:${ppct||0}%"></i></div>
-  ${ph.length?`<div class="mut">${md(prev.day)} 수업에서 낸 숙제 · 해온 것을 체크하세요</div>`+ph.map(h=>`<label class="chk" style="margin:0;color:var(--ink);font-size:15px"><input type="checkbox" data-act="hwc" data-v="${h.id}" ${h.result==='done'?'checked':''}><span>${esc(h.title)}</span></label>`).join(''):'<div class="mut">확인할 저번 숙제가 없어요</div>'}
+  ${ph.length?`<div class="mut">${md(prev.day)} 수업에서 낸 숙제 · 해온 것을 체크하세요</div>`+ph.map(h=>`<label class="chk" style="margin:0;color:var(--ink);font-size:15px"><input type="checkbox" data-act="hwc" data-v="${h.id}" ${h.result==='done'?'checked':''}><span>${esc(hwText(h))}</span></label>`).join(''):'<div class="mut">확인할 저번 숙제가 없어요</div>'}
   ${hr!=null?`<div class="mut" style="margin-top:6px">전체 숙제 성취율 ${hr}%</div>`:''}</div>
-  <div class="sec"><b>교재 · 진도</b>${bk.length?bk.map(x=>`<div style="margin-top:8px"><div class="row"><label for="pg_${x.id}" style="margin:0;color:var(--ink);font-size:14px">${esc(x.title)}</label><button class="btn sm g" style="min-height:32px" data-act="bkdel" data-v="${x.id}" aria-label="${esc(x.title)} 삭제">삭제</button></div><input id="pg_${x.id}" data-keep data-book="${x.id}" placeholder="어디까지? (예: p.45, 3단원)" value="${esc((cur.progress||{})[x.id]||'')}"></div>`).join(''):'<div class="mut" style="margin-top:4px">교재를 먼저 추가해 주세요</div>'}
+  <div class="sec"><b>교재 · 진도</b>${bk.length?bk.map(x=>`<div style="margin-top:10px"><div class="row" style="gap:10px;justify-content:flex-start">${thumb(x)}<label for="pg_${x.id}" style="margin:0;color:var(--ink);font-size:14px;flex:1">${esc(x.title)}</label><button class="btn sm g" style="min-height:36px" data-act="bkedit" data-v="${x.id}">편집</button></div><input id="pg_${x.id}" data-keep data-book="${x.id}" placeholder="어디까지? (예: p.45, 3단원)" value="${esc((cur.progress||{})[x.id]||'')}" style="margin-top:6px"></div>`).join(''):'<div class="mut" style="margin-top:4px">교재를 먼저 추가해 주세요</div>'}
   <div class="flex" style="margin-top:10px"><input id="bk_new" data-keep placeholder="교재 이름" style="flex:3"><button class="btn g" data-act="bkadd" style="flex:1">교재 추가</button></div></div>
-  <div class="sec"><b>이번 숙제</b>${mine.map(h=>`<div class="row" style="min-height:44px;border-bottom:1px solid var(--line)"><span>${esc(h.title)}</span><button class="btn sm g" style="min-height:32px" data-act="hwdel" data-v="${h.id}" aria-label="삭제">삭제</button></div>`).join('')}
-  <div class="flex" style="margin-top:8px"><input id="hw_new" data-keep placeholder="숙제 내용 (예: 쎈 p.45~50)" style="flex:3"><button class="btn g" data-act="hwadd" style="flex:1">추가</button></div></div>
+  <div class="sec"><b>이번 숙제</b>${mine.map(h=>`<div class="row" style="min-height:44px;border-bottom:1px solid var(--line)"><span>${esc(hwText(h))}</span><button class="btn sm g" style="min-height:32px" data-act="hwdel" data-v="${h.id}" aria-label="삭제">삭제</button></div>`).join('')}
+  <div class="flex" style="margin-top:8px"><div><label for="hw_bk" style="margin-top:0">교재</label><select id="hw_bk" data-keep><option value="">교재 선택</option>${bk.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('')}</select></div><div><label for="hw_new" style="margin-top:0">어디까지</label><input id="hw_new" data-keep placeholder="예: p.45~50"></div></div>
+  <button class="btn g" style="width:100%;margin-top:8px" data-act="hwadd">숙제 추가</button></div>
   <div class="sec"><label for="g_c" style="margin-top:0">메모</label><textarea id="g_c" data-keep placeholder="수업 메모 (선택)">${esc(cur.log_content||'')}</textarea></div>
   <button class="btn" style="width:100%;margin-top:12px" data-act="lsave" data-v="${prev?prev.id:''}">학습 기록 저장</button>`;
   return `<a data-act="back" style="color:var(--t);cursor:pointer;display:inline-block;min-height:44px;line-height:44px">← 학생관리</a>
@@ -260,7 +264,7 @@ V.detail=()=>{const s=stu(S.did);if(!s){S.view='students';return V.students()}co
   <div class="sec"><b>정산 이력</b>${b.sets.length?b.sets.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><span>${md(x.period_start)} ~ ${md(x.period_end)} · ${x.lesson_count}회</span>${chip(x.status==='paid'?'입금 완료':'입금 대기',x.status==='paid'?'#d5eee9':'#d7e6ff')}</div><div class="mut">${won(x.amount)}${x.comment?` · ${esc(x.comment)}`:''}</div><button class="btn sm g" style="margin-top:6px" data-act="cmt" data-v="${x.id}">코멘트 ${x.comment?'수정':'쓰기'}</button></div>`).join(''):'<div class="mut" style="margin-top:6px">아직 없어요</div>'}</div></div>
   <div class="card"><b style="font-size:16px">학습 기록</b>${rec}
   <button class="btn r" style="width:100%;margin-top:16px" data-act="arch">수업 종료(보관)</button></div>`};
-V.settings=()=>`<h1>설정</h1><div class="card"><div class="row"><b>관리자 PIN</b><span>••••</span></div><label for="ap">새 PIN (4자리 숫자)</label><input id="ap" inputmode="numeric" maxlength="4" placeholder="••••">
+V.settings=()=>`<h1>설정</h1><button class="btn" style="width:100%;margin-bottom:12px" data-act="refresh">새로고침 (최신 데이터·앱 불러오기)</button><div class="card"><div class="row"><b>관리자 PIN</b><span>••••</span></div><label for="ap">새 PIN (4자리 숫자)</label><input id="ap" inputmode="numeric" maxlength="4" placeholder="••••">
   <div class="mut" style="margin:6px 0">다른 학생·학부모 PIN과 겹치면 저장되지 않아요.</div><button class="btn" data-act="apin">PIN 변경</button></div>
   <h2>잠긴 기기</h2><div class="card">${S.d.locks.length?S.d.locks.map(k=>`<div class="row" style="min-height:56px"><div><div style="font-weight:500">${esc(k.label||'알 수 없는 기기')}</div><div class="mut">${new Date(k.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}까지 잠김</div></div><button class="btn sm g" data-act="unlock" data-v="${esc(k.key)}">잠금 풀기</button></div>`).join(''):'<div class="mut">잠긴 기기가 없어요</div>'}</div>
   <p class="mut">잠긴 기기는 15분 뒤 자동으로 풀립니다. 선생님 본인이 잠겼을 때는 15분 기다리거나 다른 기기에서 풀어 주세요.</p><button class="btn g" style="width:100%" data-act="logout">로그아웃</button>`;
@@ -271,10 +275,10 @@ V.billing=()=>{const s=S.d.students[0],b=billing(s),t=todayS();const cur=lessons
   <div class="card"><b>정산 기준</b><div class="mut" style="margin-top:6px;line-height:1.6">사전에 알린 결석은 보강할 수 있고, 보강 횟수에는 제한이 없어요.<br>당일 노쇼는 보강이 없고 수업 횟수와 수업료에 포함돼요.</div></div>`};
 V.progress=()=>{const s=S.d.students[0],bk=S.d.books.filter(b=>b.student_id===s.id),last={};
   lessonsOf(s.id).sort(asc).forEach(l=>Object.entries(l.progress||{}).forEach(([k,v])=>{if(v&&String(v).trim())last[k]={v,day:l.day}}));
-  return `<h1>진도·숙제</h1><div class="card"><b>교재별 진도</b>${bk.length?bk.map(b=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(b.title)}</span><span style="text-align:right"><b>${last[b.id]?esc(last[b.id].v):'-'}</b>${last[b.id]?`<div class="mut" style="font-size:11px">${md(last[b.id].day)} 기준</div>`:''}</span></div>`).join(''):'<div class="mut" style="margin-top:6px">아직 등록된 교재가 없어요</div>'}</div>
+  return `<h1>진도·숙제</h1><div class="card"><b>교재별 진도</b>${bk.length?bk.map(b=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span style="display:flex;align-items:center;gap:10px">${thumb(b,36)}${esc(b.title)}</span><span style="text-align:right"><b>${last[b.id]?esc(last[b.id].v):'-'}</b>${last[b.id]?`<div class="mut" style="font-size:11px">${md(last[b.id].day)} 기준</div>`:''}</span></div>`).join(''):'<div class="mut" style="margin-top:6px">아직 등록된 교재가 없어요</div>'}</div>
   ${pct('숙제 성취율',hwRate(s.id),'낸 숙제 중 해온 비율이에요')}`};
 V.homework=()=>{const s=S.d.students[0],hs=S.d.homeworks.filter(h=>h.student_id===s.id).sort((a,b)=>a.created_at<b.created_at?1:-1);
-  return `<h1>숙제</h1>${hs.length?hs.map(h=>`<div class="card"><div class="row"><span>${esc(h.title)}</span>${h.result?chip(HWL[h.result],HWC[h.result]):chip('진행 중','#d7e6ff')}</div></div>`).join(''):'<div class="card mut">등록된 숙제가 없어요</div>'}`};
+  return `<h1>숙제</h1>${hs.length?hs.map(h=>`<div class="card"><div class="row"><span>${esc(hwText(h))}</span>${h.result?chip(HWL[h.result],HWC[h.result]):chip('진행 중','#d7e6ff')}</div></div>`).join(''):'<div class="card mut">등록된 숙제가 없어요</div>'}`};
 
 /* ---------- render / navigation ---------- */
 const isPush=v=>v==='detail'||v==='add',tabOf=v=>isPush(v)?'students':v;
@@ -332,13 +336,19 @@ const A={
  hwc:(v,b)=>{const h=S.d.homeworks.find(x=>x.id===v);h.result=b.checked?'done':'missed';const it=S.d.homeworks.filter(x=>x.lesson_id===h.lesson_id),p=Math.round(it.filter(x=>x.result==='done').length/it.length*100);
    $('#hwpct').textContent=p+'%';$('#hwbar').style.width=p+'%';rpc('t_do',{p_token:S.tok,p_op:'hw_check',p_a:{id:v,done:b.checked}}).catch(()=>toast('저장에 실패했어요. 다시 눌러 주세요'))},
  bkadd:async()=>{const t=val('bk_new').trim();if(t){$('#bk_new').value='';await act('book_add',{student_id:S.did,title:t})}},
- bkdel:v=>{if(confirm('이 교재를 지울까요?'))act('book_del',{id:v})},
- hwadd:async()=>{const t=val('hw_new').trim();if(t){$('#hw_new').value='';await act('hw_add',{student_id:S.did,lesson_id:S.lid,title:t})}},
+ bkedit:v=>{const x=S.d.books.find(b=>b.id===v);S.sheetMode={id:v,cover:undefined};sheet(`<h2 style="margin-top:0">교재 편집</h2><div class="row" style="justify-content:flex-start;gap:14px;align-items:flex-start"><div id="bk_prev">${thumb(x,72)}</div><div style="flex:1"><label for="bk_t" style="margin-top:0">교재 이름</label><input id="bk_t" value="${esc(x.title)}"></div></div>
+   <label>썸네일</label><div class="flex"><label class="btn g" style="display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer;color:var(--ink)">사진 선택<input id="bk_f" type="file" accept="image/*" style="display:none"></label><button class="btn g" data-act="bkcoverdel">사진 삭제</button></div>
+   <button class="btn" style="width:100%;margin-top:14px" data-act="bksave">저장</button><button class="btn r" style="width:100%;margin-top:8px" data-act="bkdel" data-v="${v}">교재 삭제</button>`)},
+ bkcoverdel:()=>{S.sheetMode.cover='';$('#bk_prev').innerHTML=thumb({},72)},
+ bksave:async()=>{const a={id:S.sheetMode.id,title:val('bk_t').trim()};if(!a.title)return toast('교재 이름을 입력해 주세요');if(S.sheetMode.cover!==undefined)a.cover=S.sheetMode.cover;if(await act('book_set',a))closeSheet()},
+ bkdel:async v=>{if(confirm('이 교재를 지울까요? 숙제에 붙은 교재 표시도 사라져요.')&&await act('book_del',{id:v}))closeSheet()},
+ hwadd:async()=>{const t=val('hw_new').trim();if(!t)return toast('어디까지 낼지 적어 주세요');$('#hw_new').value='';await act('hw_add',{student_id:S.did,lesson_id:S.lid,title:t,book_id:val('hw_bk')})},
+ refresh:()=>location.reload(),
  hwdel:v=>act('hw_del',{id:v}),
  lsave:async v=>{const progress={};document.querySelectorAll('[data-book]').forEach(e=>{if(e.value.trim())progress[e.dataset.book]=e.value.trim()});
    if(await act('lesson_log',{id:S.lid,content:val('g_c'),progress,prev:v||null}))toast('저장했어요')},
  open:v=>go('detail',{did:v,lid:null}),
- add:()=>go('add',{form:{pay_type:'month',color:S.d.students.length%COLORS.length}}),
+ add:()=>go('add',{form:{pay_type:'month',color:Math.max(0,COLORS.findIndex(c=>!S.d.students.some(x=>x.color===c[1])))}}),
  fcolor:v=>{S.form.color=+v;document.querySelectorAll('#f_color button').forEach((b,i)=>b.classList.toggle('on',i===+v))},
  fwd:(v,b)=>b.classList.toggle('on'),
  fpay:v=>{S.form.pay_type=v;document.querySelectorAll('#f_pay button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));$('#f_m').style.display=v==='month'?'':'none';$('#f_c').style.display=v==='count'?'':'none';$('#f_al').textContent=v==='month'?'월 수업료(원)':'단위당 수업료(원)';hint('f')},
@@ -368,7 +378,7 @@ const A={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;const f=A[b.dataset.act];if(f){const h=b.classList.contains('home');if(h){b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),150)}f(b.dataset.v,b)}});
 function prefill(id){const s=stu(id),w=new Set((s.sched||[]).map(x=>String(x.wd)));document.querySelectorAll('#e_wd button').forEach(b=>b.classList.toggle('on',w.has(b.dataset.v)));if(s.sched&&s.sched[0])$('#e_t').value=s.sched[0].time.slice(0,5)}
 document.addEventListener('input',e=>{if(/^[fx]_(a|wc|hr|k)$/.test(e.target.id))hint(e.target.id[0])});
-document.addEventListener('change',e=>{const b=e.target;if(b.dataset.other)$('#'+b.dataset.other).style.display=b.value==='기타'?'':'none';if(b.id==='e_s')prefill(b.value);if(/^[fx]_(wc|hr)$/.test(b.id))hint(b.id[0]);if(b.tagName==='INPUT'&&b.type==='checkbox'&&b.dataset.act)A[b.dataset.act](b.dataset.v,b)});
+document.addEventListener('change',e=>{const b=e.target;if(b.id==='bk_f'&&b.files[0])readCover(b.files[0]).then(u=>{S.sheetMode.cover=u;$('#bk_prev').innerHTML=thumb({cover:u},72)}).catch(()=>toast('이미지를 읽지 못했어요'));if(b.dataset.other)$('#'+b.dataset.other).style.display=b.value==='기타'?'':'none';if(b.id==='e_s')prefill(b.value);if(/^[fx]_(wc|hr)$/.test(b.id))hint(b.id[0]);if(b.tagName==='INPUT'&&b.type==='checkbox'&&b.dataset.act)A[b.dataset.act](b.dataset.v,b)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tok&&!$('#sheetRoot').firstChild)load().then(ok=>ok&&render())});
 (async()=>{if(S.tok){try{if(await load()){await ensureSched();S.anim='fade';render();return}}catch(e){toast('네트워크 오류예요')}}render()})();
 </script>
