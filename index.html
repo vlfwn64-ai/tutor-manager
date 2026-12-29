@@ -112,7 +112,7 @@ const LABEL={settings:'설정',home:'홈',students:'학생관리',billing:'정�
 const ICON={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.2c2.7.2 4.5 2 4.5 4.8"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',billing:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
  progress:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',homework:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'};
-const BUILD='20261229-7';
+const BUILD='20261229-8';
 /* iOS keeps old copies of this page; if the server has a newer BUILD, reload through a fresh URL */
 fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
@@ -197,7 +197,7 @@ function calHtml(m){const sm=settleMap(),[y,mo]=S.ym.split('-').map(Number),firs
 const V={};
 function lessonCard(l,edit){const s=stu(l.student_id),v=lv(l);let b='';
   if(edit){
-    if(l.status==='scheduled')b=`<button class="btn sm" data-act="st" data-v="${l.id}|present">출석</button><button class="btn sm g" data-act="st" data-v="${l.id}|absent_pre">사전 결석</button><button class="btn sm g" data-act="st" data-v="${l.id}|noshow">당일 노쇼</button><button class="btn sm g" data-act="move" data-v="${l.id}">옮기기</button><button class="btn sm g" data-act="st" data-v="${l.id}|canceled">취소</button>`;
+    if(l.status==='scheduled')b=`<button class="btn sm" data-act="st" data-v="${l.id}|present">출석</button><button class="btn sm g" data-act="move" data-v="${l.id}">옮기기</button><button class="btn sm r" data-act="lesdel" data-v="${l.id}">삭제</button>`;
     if(l.status==='present')b=`<button class="btn sm" data-act="log" data-v="${l.id}">${l.logged_at?'학습 기록 수정':'학습 기록 작성'}</button>`;
     if(l.status==='absent_pre'&&!child(l))b=`<button class="btn sm" data-act="makeup" data-v="${l.id}">보강 잡기</button>`;
     if(l.status!=='scheduled')b+=`<button class="btn sm g" data-act="st" data-v="${l.id}|scheduled">출결 다시 선택</button>`;
@@ -374,6 +374,7 @@ const A={
  closeSheet:()=>closeSheet(),
  pick:v=>{S.sel=v;render()},
  mon:v=>{const[y,m]=S.ym.split('-').map(Number),d=new Date(y,m-1+Number(v),1);S.ym=fmt(d).slice(0,7);S.calAnim=true;render()},
+ lesdel:v=>{if(confirm('이 수업을 삭제할까요?'))act('lesson_set',{id:v,status:'canceled'})},
  st:v=>{const[id,status]=v.split('|');act('lesson_set',{id,status})},
  move:v=>{const l=S.d.lessons.find(x=>x.id===v);S.sheetMode={id:v};sheet(`<h2 style="margin-top:0">수업 옮기기</h2>${dateTime(l.day,hm(l.start_time))}<button class="btn" style="width:100%;margin-top:14px" data-act="movego">옮기기</button>`)},
  movego:async()=>{if(!val('s_d')||!val('s_t'))return toast('날짜와 시간을 넣어 주세요');if(await act('lesson_set',{id:S.sheetMode.id,day:val('s_d'),time:val('s_t')})){S.sel=val('s_d');S.ym=S.sel.slice(0,7);closeSheet();render()}},
