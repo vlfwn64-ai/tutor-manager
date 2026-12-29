@@ -41,7 +41,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 #nav .nt:active{opacity:.6}
 /* calendar */
 .cal .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.cal .hd button{width:44px;height:44px;border:0;border-radius:50%;background:#e3e8e6;font-size:16px}
+.cal .hd button{width:44px;height:44px;border:0;background:none;color:#8c9793;display:flex;align-items:center;justify-content:center;padding:0}
 .cal .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
 .cal .w{font-size:12px;color:var(--mut);padding:4px 0}
 .cd{height:48px;border:2px solid transparent;border-radius:12px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:background .2s,transform .12s}
@@ -105,7 +105,7 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const WD='일월화수목금토',md=s=>{const d=pd(s);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`},hm=t=>t.slice(0,5);
 const COLORS=[['주황','#c25e00'],['파랑','#2f6fdb'],['보라','#8a4fc7'],['분홍','#c2336b'],['올리브','#7a6a00'],['연두','#4c9a2a']];
-const hwText=h=>{const b=h.book_id&&S.d.books.find(x=>x.id===h.book_id);return (b?`[${b.title}] `:'')+h.title};
+const hwText=h=>{const b=h.book_id&&S.d.books.find(x=>x.id===h.book_id);return (b?`${b.title}: `:'')+h.title};
 const thumbFill=b=>b.cover?`<img src="${esc(b.cover)}" alt="" style="width:84px;align-self:stretch;min-height:84px;object-fit:fill;border-radius:6px;flex:none">`:`<div aria-hidden="true" style="width:84px;align-self:stretch;min-height:84px;border-radius:6px;background:#e3e8e6;color:#8c9793;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none">▤</div>`;
 const thumb=(b,w=40)=>{const h=Math.round(w*1.35);return b.cover?`<img src="${esc(b.cover)}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:6px;flex:none">`:`<div aria-hidden="true" style="width:${w}px;height:${h}px;border-radius:6px;background:#e3e8e6;color:#8c9793;display:flex;align-items:center;justify-content:center;font-size:${Math.round(w/2.4)}px;flex:none">▤</div>`};
 function readCover(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};im.onerror=no;im.src=r.result};r.onerror=no;r.readAsDataURL(f)})}
@@ -114,7 +114,7 @@ const LABEL={settings:'설정',home:'홈',students:'학생관리',billing:'정�
 const ICON={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.2c2.7.2 4.5 2 4.5 4.8"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',billing:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
  progress:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',homework:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'};
-const BUILD='20261229-14';
+const BUILD='20261229-15';
 /* iOS keeps old copies of this page; if the server has a newer BUILD, reload through a fresh URL */
 fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
@@ -177,7 +177,7 @@ function hwRate(id){const h=S.d.homeworks.filter(x=>x.student_id===id&&pctOf(x)!
   return Math.round(h.reduce((a,x)=>a+pctOf(x),0)/h.length)}
 function hwDue(){const t=todayS(),lh=S.d.lessons.filter(l=>l.day<=t&&l.status!=='canceled'&&S.d.homeworks.some(h=>h.lesson_id===l.id)).sort(asc).pop();
   const held=lh&&S.d.lessons.some(l=>l.day>lh.day&&l.day<=t&&(l.status==='present'||l.status==='noshow')),nx=lh&&S.d.lessons.filter(l=>l.day>lh.day&&l.status==='scheduled').sort(asc)[0];
-  return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>이번 숙제</b>${lh&&!held?`<div class="mut">${md(lh.day)} 수업에서 낸 숙제 · ${nx?md(nx.day)+' 수업':'다음 수업'}까지 해 오세요</div>`+S.d.homeworks.filter(h=>h.lesson_id===lh.id).map(h=>`<div style="margin-top:6px">• ${esc(hwText(h))}${pctOf(h)!=null?' '+chip(pctOf(h)+'%',pcol(pctOf(h))):''}</div>`).join(''):'<div class="mut">남은 숙제가 없어요</div>'}</div>`}
+  return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>이번 숙제</b>${lh&&!held?`<div class="mut">${md(lh.day)} 수업에서 낸 숙제 · ${nx?md(nx.day)+' 수업':'다음 수업'}까지 해 오세요</div>`+S.d.homeworks.filter(h=>h.lesson_id===lh.id).map(h=>S.role==='s'?`<label class="chk" style="color:var(--ink);font-size:15px"><input type="checkbox" data-act="shw" data-v="${h.id}" ${h.student_done?'checked':''}><span>${esc(hwText(h))}</span></label>`:`<div style="margin-top:6px">${S.role==='p'?(h.student_done?'✓ ':'• '):''}${esc(hwText(h))}${S.role==='p'&&h.student_done?' '+chip('학생 체크','#d5eee9'):''}</div>`).join(''):'<div class="mut">남은 숙제가 없어요</div>'}</div>`}
 const HWL={done:'완료',partial:'부분',missed:'미완'},HWC={done:'#d5eee9',partial:'#fff0c2',missed:'#ffd9d4'};
 const chip=(t,bg)=>`<span class="chip" style="background:${bg}">${esc(t)}</span>`;
 const tags=s=>`<span class="tag">${esc(s.grade||'-')}</span> <span class="tag">${esc(s.subject||'-')}</span>`;
@@ -198,12 +198,13 @@ function calHtml(m){const sm=settleMap(),[y,mo]=S.ym.split('-').map(Number),firs
     return v.sh==='x'?`<b class="dx" style="color:${col}">×</b>`:v.sh==='ring'?`<b class="dr" style="border-color:${col}"></b>`:`<b class="df" style="background:${col}"></b>`}).join('');
     const sd=sm[ds];c+=`<button class="cd${ds===S.sel?' sel':''}${ds===t?' today':''}" data-act="pick" data-v="${ds}" aria-label="${mo}월 ${d}일${sd?', 정산일':''}"><span>${d}</span><em>${dots}</em>${sd?`<s class="sdm" style="background:${sd.every(x=>x.done)?'#9aa5a1':'#d9822b'}">₩</s>`:''}</button>`}
   const names=S.d.students.length>1||S.role==='t'?S.d.students.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join(''):'';
-  return `<div class="card cal"><div class="hd"><button data-act="mon" data-v="-1" aria-label="이전 달">◀</button><b>${y}년 ${mo}월</b><button data-act="mon" data-v="1" aria-label="다음 달">▶</button></div>
+  return `<div class="card cal"><div class="hd"><button data-act="mon" data-v="-1" aria-label="이전 달"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>${y}년 ${mo}월</b><button data-act="mon" data-v="1" aria-label="다음 달"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="g">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}</div><div class="g${m?' m':''}">${c}</div>
   ${names?`<div class="lg" style="font-size:13px;color:var(--ink)">${names}</div>`:''}<div class="lg"><span>● 정규</span><span>◯ 보강</span><span>× 결석·노쇼·취소</span>${S.role==='t'?'<span>₩ 정산일</span>':''}</div></div>`}
 
 /* ---------- views ---------- */
 const V={};
+const endT=(t,h)=>{const m=(+t.slice(0,2)*60+ +t.slice(3,5)+Math.round((h||1)*60))%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function lessonCard(l,edit){const s=stu(l.student_id),v=lv(l);let b='';
   if(edit){
     if(l.status==='scheduled')b=`<button class="btn sm" data-act="st" data-v="${l.id}|present">출석</button><button class="btn sm g" data-act="move" data-v="${l.id}">옮기기</button><button class="btn sm r" data-act="lesdel" data-v="${l.id}">삭제</button>`;
@@ -212,7 +213,7 @@ function lessonCard(l,edit){const s=stu(l.student_id),v=lv(l);let b='';
     if(l.status!=='scheduled')b+=`<button class="btn sm g" data-act="st" data-v="${l.id}|scheduled">출결 다시 선택</button>`;
   }
   const noshowNote=l.status==='noshow'?'<div class="mut">보강 없음 · 횟수에 포함</div>':'';
-  return `<div class="card lc" style="border-left-color:${s.color}"><div class="row"><b>${md(l.day)} ${hm(l.start_time)} ${esc(s.name)}</b>${chip(v.t,v.bg)}</div>
+  return `<div class="card lc" style="border-left-color:${s.color}">${edit?`<div class="row"><b>${md(l.day)} ${hm(l.start_time)} ${esc(s.name)}</b>${chip(v.t,v.bg)}</div>`:`<div class="row"><b>${md(l.day)} 수업</b>${chip(v.t,v.bg)}</div><div style="margin-top:2px">${hm(l.start_time)}~${endT(l.start_time,s.hours)}${s.subject?' '+esc(s.subject):''}</div>`}
   ${l.is_makeup?'<div class="mut">보강 수업</div>':''}${v.link?`<div style="font-size:13px;color:#4b2fa0;font-weight:500">${esc(v.link)}</div>`:''}${noshowNote}
   ${l.log_content||l.log_progress?`<div class="mut" style="margin-top:6px">${esc(l.log_content||'')}${l.log_progress?` · 진도: ${esc(l.log_progress)}`:''}</div>`:''}
   ${b?`<div class="flex" style="margin-top:10px">${b}</div>`:''}</div>`}
@@ -221,9 +222,8 @@ V.home=()=>{const t=todayS(),isT=S.role==='t',ls=S.d.lessons.filter(l=>l.day===S
     top=`<h1>안녕하세요 선생님!</h1><div class="card"><b>오늘 수업 ${todayN} · 정산 필요 ${rdy.length}</b>${rdy.map(s=>`<div class="row" style="margin-top:8px"><span>${esc(s.name)} 정산 가능</span><button class="btn sm" data-act="open" data-v="${s.id}">정산하기</button></div>`).join('')}</div>`}
   else{const s=S.d.students[0],nx=S.d.lessons.filter(l=>l.status==='scheduled'&&l.day>=t).sort((a,b)=>(a.day+a.start_time)<(b.day+b.start_time)?-1:1)[0];
     top=`<div class="row"><h1 style="margin:0">${esc(s.name)} ${S.role==='p'?'학부모님':'학생'}</h1><button class="btn g sm" data-act="logout">로그아웃</button></div><div style="height:14px"></div><div class="card"><div class="mut">다음 수업</div><b style="font-size:18px">${nx?`${md(nx.day)} ${hm(nx.start_time)}`:'예정된 수업이 없어요'}</b></div>`;
-    if(S.role==='p'){const b=billing(s),mm=t.slice(0,7),mo=lessonsOf(s.id).filter(l=>l.day.startsWith(mm)),c=k=>mo.filter(l=>l.status===k).length;
-      extra+=`<div class="card"><div class="row"><b>이번 정산</b>${chip(['진행 중','정산 가능','입금 대기','입금 완료'][b.step],'#d7e6ff')}</div>${stepper(b.step)}</div>
-      <div class="card"><b>이번 달 출결</b><div class="flex" style="margin-top:8px">${chip('출석 '+c('present'),'#d5eee9')}${chip('사전 결석 '+c('absent_pre'),'#ffd9d4')}${chip('노쇼 '+c('noshow'),'#ffd0cc')}</div></div>`}
+    if(S.role==='p'){const b=billing(s);
+      extra+=`<div class="card" role="button" tabindex="0" data-act="nav" data-v="billing" style="cursor:pointer"><div class="row"><b>이번 정산</b>${chip(['진행 중','정산 가능','입금 대기','입금 완료'][b.step],'#d7e6ff')}</div>${stepper(b.step)}</div>`}
   }
   const sdl=(isT?settleMap()[S.sel]:null)||[],sdh=sdl.map(x=>`<div class="card" style="border-left:5px solid #d9822b"><div class="row"><div><b>정산일 · ${esc(x.s.name)}</b><div class="mut">${x.s.pay_type==='month'?`매월 ${x.s.settle_day}일 정산`:`${x.s.settle_count}회 단위 정산 시점`}${x.done?' · 정산 완료':''}</div></div><button class="btn sm" data-act="open" data-v="${x.s.id}">정산 보기</button></div></div>`).join('');
   const days=sdh+(ls.length?ls.map(l=>lessonCard(l,isT)).join(''):`<div class="card"><div class="mut">${md(S.sel)} 수업이 없어요</div>${isT?'<button class="btn" style="width:100%;margin-top:10px" data-act="xmk">이 날 보강 잡기</button>':''}</div>`);
@@ -282,7 +282,7 @@ V.detail=()=>{const s=stu(S.did);if(!s){S.view='students';return V.students()}co
   <div style="text-align:center"><b>${md(cur.day)} ${hm(cur.start_time)}</b><div class="mut" style="font-size:12px">${nth?nth+'회차 · ':''}${lv(cur).t}</div></div>
   <button class="btn g sm" data-act="lnav" data-v="1" ${i>=nl.length-1?'disabled':''} aria-label="다음 수업">다음 ▶</button></div>
   <div class="sec" style="margin-top:6px"><div class="row"><b>저번 숙제 확인</b><b id="hwpct">${ppct==null?'-':ppct+'%'}</b></div><div class="bar"><i id="hwbar" style="width:${ppct||0}%"></i></div>
-  ${ph.length?`<div class="mut">${md(prev.day)} 수업에서 낸 숙제 · 해온 것을 체크하세요</div>`+ph.map(h=>{const p=pctOf(h)||0;return `<div class="chk" style="margin:0;color:var(--ink);font-size:15px;gap:8px"><label style="display:flex;align-items:center;gap:10px;flex:1;min-width:0"><input type="checkbox" data-act="hwc" data-v="${h.id}" ${p>0?'checked':''}><span>${esc(hwText(h))}</span></label><select class="slim" style="width:84px;flex:none;${p>0?'':'display:none'}" data-act="hwp" data-v="${h.id}" aria-label="성취도">${[10,20,30,40,50,60,70,80,90,100].map(n=>`<option value="${n}" ${n===p?'selected':''}>${n}%</option>`).join('')}</select></div>`}).join(''):'<div class="mut">확인할 저번 숙제가 없어요</div>'}
+  ${ph.length?`<div class="mut">${md(prev.day)} 수업에서 낸 숙제 · 해온 것을 체크하세요</div>`+ph.map(h=>{const p=pctOf(h)||0;return `<div class="chk" style="margin:0;color:var(--ink);font-size:15px;gap:8px"><label style="display:flex;align-items:center;gap:10px;flex:1;min-width:0"><input type="checkbox" data-act="hwc" data-v="${h.id}" ${p>0?'checked':''}><span>${esc(hwText(h))}${h.student_done?' '+chip('학생 체크','#d5eee9'):''}</span></label><select class="slim" style="width:84px;flex:none;${p>0?'':'display:none'}" data-act="hwp" data-v="${h.id}" aria-label="성취도">${[10,20,30,40,50,60,70,80,90,100].map(n=>`<option value="${n}" ${n===p?'selected':''}>${n}%</option>`).join('')}</select></div>`}).join(''):'<div class="mut">확인할 저번 숙제가 없어요</div>'}
   ${hr!=null?`<div class="mut" style="margin-top:6px">전체 숙제 성취율 ${hr}%</div>`:''}</div>
   <div class="sec"><div class="row"><b>교재 · 진도</b><button class="btn sm" style="min-width:44px;height:36px;min-height:36px;padding:0 6px;font-size:16px;font-weight:700;line-height:1;background:none;border:0;box-shadow:none;color:var(--ink)" data-act="bkmode" aria-label="교재 편집 모드" aria-pressed="${em}">${em?'완료':'⋮'}</button></div>${(em?bkAll:bk).length?(em?bkAll:bk).map(x=>`<div style="display:flex;gap:10px;align-items:stretch;margin-top:12px">${thumbFill(x)}<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px"><div class="row" style="gap:8px;height:32px"><label for="pg_${x.id}" style="margin:0;color:${x.done?'var(--mut)':'var(--ink)'};font-size:14px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title)}${x.done?' '+chip('완료','#d5eee9'):''}</label><button class="btn sm g" style="min-height:32px;${em?'':'visibility:hidden'}" ${em?'':'tabindex="-1" aria-hidden="true"'} data-act="bkedit" data-v="${x.id}">편집</button></div><input class="slim" id="pg_${x.id}" data-keep data-book="${x.id}" placeholder="진도 (예: p.45, 3단원)" ${x.done?'disabled':''} value="${esc((cur.progress||{})[x.id]||'')}"><input class="slim" id="hw_${x.id}" data-keep data-hwbook="${x.id}" data-old="${esc(mine.filter(h=>h.book_id===x.id).map(h=>h.title).join(' / '))}" placeholder="숙제 (예: p.45~50)" ${x.done?'disabled':''} value="${esc(mine.filter(h=>h.book_id===x.id).map(h=>h.title).join(' / '))}"></div></div>`).join(''):'<div class="mut" style="margin-top:4px">'+(bkAll.length?'진행 중인 교재가 없어요':'⋮ 를 눌러 교재를 추가해 주세요')+'</div>'}
   ${em?`<div class="flex" style="margin-top:10px"><input id="bk_new" data-keep placeholder="교재 이름" style="flex:3"><button class="btn g" data-act="bkadd" style="flex:1">교재 추가</button></div>`:''}</div>
@@ -292,10 +292,10 @@ V.detail=()=>{const s=stu(S.did);if(!s){S.view='students';return V.students()}co
   return `<a data-act="back" style="color:var(--t);cursor:pointer;display:inline-block;min-height:44px;line-height:44px">← 학생관리</a>
   <div class="row"><h1 style="margin:0;display:flex;align-items:center;gap:8px"><i style="width:14px;height:14px;border-radius:50%;background:${s.color}"></i>${esc(s.name)}</h1><button class="btn g sm" data-act="dmenu" aria-label="메뉴" style="width:44px;padding:0;font-size:20px;background:none">⋮</button></div>
   <div style="margin:8px 0">${tags(s)}${s.sched&&s.sched.length?` <span class="mut">주 ${s.weekly_count||s.sched.length}회 · ${s.sched.map(x=>WD[x.wd]).join('·')} ${hm(s.sched[0].time)}${s.hours?` · ${s.hours}시간`:''}</span>`:''}${s.start_date?` <span class="mut">· ${md(s.start_date)} 시작</span>`:''}</div>
-  <div class="card"><div class="row"><b>정산</b><span class="mut">${s.pay_type==='month'?`시급 ${won(s.amount)} · 매월 ${s.settle_day}일`:`${s.settle_count}회 ${won(s.amount)}`}</span></div>${stepper(b.step)}${boxes}
+  <div class="card"><div class="row" data-act="settog" role="button" tabindex="0" aria-expanded="${!!S.setOpen}" style="cursor:pointer"><b>정산 <span class="mut">${S.setOpen?'▴':'▾'}</span></b><span class="mut">${s.pay_type==='month'?`시급 ${won(s.amount)} · 매월 ${s.settle_day}일`:`${s.settle_count}회 ${won(s.amount)}`}</span></div>${stepper(b.step)}<div ${S.setOpen?'':'hidden'}>${boxes}
   ${b.ready&&b.step!==2?`<button class="btn" style="width:100%;margin-top:10px" data-act="settle">선결제 정산하기</button>`:''}
   ${b.last&&b.last.status==='billed'?`<button class="btn" style="width:100%;margin-top:10px" data-act="paid" data-v="${b.last.id}">입금 확인 (${won(b.last.amount)})</button>`:''}
-  <div class="sec"><b>정산 이력</b>${b.sets.length?b.sets.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><span>${md(x.period_start)} ~ ${md(x.period_end)} · ${x.lesson_count}회</span>${chip(x.status==='paid'?'입금 완료':'입금 대기',x.status==='paid'?'#d5eee9':'#d7e6ff')}</div><div class="mut">${won(x.amount)}</div>${x.comment?`<div class="cmw"><div class="cm">${esc(x.comment)}</div><button class="cmt" data-act="cmtog" hidden>더보기</button></div>`:''}<button class="btn sm g" style="margin-top:6px" data-act="cmt" data-v="${x.id}">코멘트 ${x.comment?'수정':'쓰기'}</button> <button class="btn sm" style="margin-top:6px" data-act="send" data-v="${x.id}">카톡 보내기</button></div>`).join(''):'<div class="mut" style="margin-top:6px">아직 없어요</div>'}</div></div>
+  <div class="sec"><b>정산 이력</b>${b.sets.length?b.sets.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><span>${md(x.period_start)} ~ ${md(x.period_end)} · ${x.lesson_count}회</span>${chip(x.status==='paid'?'입금 완료':'입금 대기',x.status==='paid'?'#d5eee9':'#d7e6ff')}</div><div class="mut">${won(x.amount)}</div>${x.comment?`<div class="cmw"><div class="cm">${esc(x.comment)}</div><button class="cmt" data-act="cmtog" hidden>더보기</button></div>`:''}<button class="btn sm g" style="margin-top:6px" data-act="cmt" data-v="${x.id}">코멘트 ${x.comment?'수정':'쓰기'}</button> <button class="btn sm" style="margin-top:6px" data-act="send" data-v="${x.id}">카톡 보내기</button></div>`).join(''):'<div class="mut" style="margin-top:6px">아직 없어요</div>'}</div></div></div>
   <div class="card"><b style="font-size:16px">학습 기록</b>${rec}
 </div>`};
 V.settings=()=>`<h1>설정</h1><button class="btn" style="width:100%;margin-bottom:12px" data-act="refresh">새로고침 (최신 데이터·앱 불러오기)</button><div class="card"><div class="row"><b>관리자 PIN</b><span>••••</span></div><label for="ap">새 PIN (4자리 숫자)</label><input id="ap" inputmode="numeric" maxlength="4" placeholder="••••">
@@ -400,7 +400,9 @@ const A={
  lnav:v=>{const nl=lessonsOf(S.did).filter(l=>l.status!=='canceled').sort(asc),k=nl.findIndex(l=>l.id===S.lid)+Number(v);if(nl[k]){S.lid=nl[k].id;S.noKeep=true;render()}},
  hwc:(v,b)=>{const sel=b.closest('.chk').querySelector('select');sel.style.display=b.checked?'':'none';if(b.checked)sel.value='100';hwSet(v,b.checked?100:0)},
  hwp:(v,b)=>hwSet(v,+b.value),
+ shw:(v,b)=>{const h=S.d.homeworks.find(x=>x.id===v);h.student_done=b.checked;rpc('t_hw_done',{p_token:S.tok,p_id:v,p_done:b.checked}).catch(()=>{b.checked=!b.checked;h.student_done=b.checked;toast('저장에 실패했어요. 다시 눌러 주세요')})},
  cmtog:(v,b)=>{const c=b.previousElementSibling,o=c.classList.toggle('open');b.textContent=o?'접기':'더보기'},
+ settog:()=>{S.setOpen=!S.setOpen;S.noKeep=false;render()},
  bkmode:()=>{S.bkEdit=!S.bkEdit;S.noKeep=false;render()},
  bkdone:async v=>{if(await act('book_set',{id:S.sheetMode.id,done:!(S.d.books.find(b=>b.id===S.sheetMode.id)||{}).done}))closeSheet()},
  bkadd:async()=>{const t=val('bk_new').trim();if(t){$('#bk_new').value='';await act('book_add',{student_id:S.did,title:t})}},
