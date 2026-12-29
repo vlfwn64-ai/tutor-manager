@@ -108,6 +108,9 @@ const thumb=(b,w=40)=>{const h=Math.round(w*1.35);return b.cover?`<img src="${es
 function readCover(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};im.onerror=no;im.src=r.result};r.onerror=no;r.readAsDataURL(f)})}
 const NAV={t:['settings','home','students'],p:['billing','home','progress'],s:['homework','home','progress']};
 const LABEL={settings:'설정',students:'학생관리',billing:'정산',progress:'진도·숙제',homework:'숙제'};
+const BUILD='20261229-1';
+/* iOS keeps old copies of this page; if the server has a newer BUILD, reload through a fresh URL */
+fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
 const S={tok:localStorage.tok||null,role:null,d:null,view:'home',ym:todayS().slice(0,7),sel:todayS(),anim:null,did:null,sheetMode:null};
 
@@ -343,7 +346,7 @@ const A={
  bksave:async()=>{const a={id:S.sheetMode.id,title:val('bk_t').trim()};if(!a.title)return toast('교재 이름을 입력해 주세요');if(S.sheetMode.cover!==undefined)a.cover=S.sheetMode.cover;if(await act('book_set',a))closeSheet()},
  bkdel:async v=>{if(confirm('이 교재를 지울까요? 숙제에 붙은 교재 표시도 사라져요.')&&await act('book_del',{id:v}))closeSheet()},
  hwadd:async()=>{const t=val('hw_new').trim();if(!t)return toast('어디까지 낼지 적어 주세요');$('#hw_new').value='';await act('hw_add',{student_id:S.did,lesson_id:S.lid,title:t,book_id:val('hw_bk')})},
- refresh:()=>location.reload(),
+ refresh:()=>location.replace(location.pathname+'?v='+Date.now()),
  hwdel:v=>act('hw_del',{id:v}),
  lsave:async v=>{const progress={};document.querySelectorAll('[data-book]').forEach(e=>{if(e.value.trim())progress[e.dataset.book]=e.value.trim()});
    if(await act('lesson_log',{id:S.lid,content:val('g_c'),progress,prev:v||null}))toast('저장했어요')},
