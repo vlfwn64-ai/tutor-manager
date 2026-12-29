@@ -111,7 +111,7 @@ const LABEL={settings:'설정',home:'홈',students:'학생관리',billing:'정�
 const ICON={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.2c2.7.2 4.5 2 4.5 4.8"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',billing:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
  progress:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',homework:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'};
-const BUILD='20261229-5';
+const BUILD='20261229-6';
 /* iOS keeps old copies of this page; if the server has a newer BUILD, reload through a fresh URL */
 fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
@@ -149,16 +149,21 @@ function calcRange(s,from,to){const w=WDSET(s);let n=0;for(const x=pd(from),e=pd
 /* prepaid: month = pay on the settle date for the period that starts there; count = pay for the next N lessons */
 const remaining=l=>l.settlement_id&&(l.status==='scheduled'||(l.status==='absent_pre'&&!(child(l)&&child(l).status==='present')));
 const billable=l=>!l.is_makeup&&['scheduled','present','noshow'].includes(l.status);
+/* when a counted unit finishes: its last lesson (a makeup counts on its own date); an absence with no makeup yet pushes it back one lesson */
+function unitEnd(lu,unc){const ds=[];let miss=false;lu.forEach(l=>{if(l.status==='absent_pre'){const c=child(l);c?ds.push(c.day):miss=true}else ds.push(l.day)});
+  let d=ds.sort().pop()||'';if(miss&&unc[0]&&unc[0].day>d)d=unc[0].day;return{d,shift:miss}}
 function billing(s){const t=todayS(),sets=S.d.settlements.filter(x=>x.student_id===s.id).sort((a,b)=>a.created_at<b.created_at?1:-1),last=sets[0],ls=lessonsOf(s.id);
-  let ready=false,calc=null,next=null,unit=[],used=0,unc=[],paid=null;
+  let ready=false,calc=null,next=null,unit=[],used=0,unc=[],paid=null,pre=false,end=null,per=null;
   if(s.pay_type==='month'){const d=pd(s.start_date&&s.start_date>t?s.start_date:t),ld=(y,m)=>new Date(y,m+1,0).getDate();let y=d.getFullYear(),m=d.getMonth(),dd=Math.min(s.settle_day,ld(y,m));
     if(d.getDate()<dd){m--;if(m<0){m=11;y--}dd=Math.min(s.settle_day,ld(y,m))}
     const D0=fmt(new Date(y,m,dd)),ny=m===11?y+1:y,nm=(m+1)%12,D1=fmt(new Date(ny,nm,Math.min(s.settle_day,ld(ny,nm)))),e=pd(D1);e.setDate(e.getDate()-1);
     const from=s.start_date&&s.start_date>D0?s.start_date:D0,to=fmt(e);calc=calcRange(s,from,to);next=D1;
     paid=sets.find(x=>x.period_start===from);ready=!(s.start_date&&s.start_date>to)&&!paid&&calc.n>0}
   else{unc=ls.filter(l=>!l.settlement_id&&billable(l)).sort(asc);ready=!ls.some(remaining)&&unc.length>=s.settle_count;
-    unit=last?ls.filter(l=>l.settlement_id===last.id).sort(asc):[];used=unit.filter(l=>l.status==='present'||l.status==='noshow'||(l.status==='absent_pre'&&child(l)&&child(l).status==='present')).length}
-  const step=last&&last.status==='billed'?2:ready?1:last?3:0;return{ready,calc,next,unit,used,unc,sets,last,step,paid}}
+    const lu=last?ls.filter(l=>l.settlement_id===last.id&&l.status!=='canceled').sort(asc):[];pre=!lu.some(remaining);
+    unit=pre?unc.slice(0,s.settle_count):lu;used=unit.filter(l=>l.status==='present'||l.status==='noshow'||(l.status==='absent_pre'&&child(l)&&child(l).status==='present')).length;
+    end=pre?null:unitEnd(lu,unc);per=unit.length?[unit[0].day,unit[unit.length-1].day]:null}
+  const step=last&&last.status==='billed'?2:ready?1:last?3:0;return{ready,calc,next,unit,used,unc,sets,last,step,paid,pre,end,per}}
 const units=id=>S.d.units.filter(u=>u.student_id===id);
 const unitPct=id=>{const u=units(id);return u.length?Math.round(u.filter(x=>x.done).length/u.length*100):null};
 function hwRate(id){const h=S.d.homeworks.filter(x=>x.student_id===id&&x.result);if(!h.length)return null;
@@ -174,8 +179,8 @@ function settleMap(){const m={},add=(d,o)=>(m[d]=m[d]||[]).push(o);if(S.role!=='
   for(const s of S.d.students){const sets=S.d.settlements.filter(x=>x.student_id===s.id);
     if(s.pay_type==='month'){const[y,mo]=S.ym.split('-').map(Number),dd=Math.min(s.settle_day,new Date(y,mo,0).getDate()),ds=`${S.ym}-${String(dd).padStart(2,'0')}`,mk=s.start_date&&s.start_date>ds?s.start_date:ds;
       if(mk.startsWith(S.ym)&&(!s.start_date||s.start_date<=ds||s.start_date.startsWith(S.ym)))add(mk,{s,done:sets.some(x=>x.period_start===mk)})}
-    else{const ls=lessonsOf(s.id).filter(billable).sort(asc),g={};ls.filter(l=>l.settlement_id).forEach(l=>(g[l.settlement_id]=g[l.settlement_id]||[]).push(l));
-      Object.values(g).forEach(a=>add(a[a.length-1].day,{s,done:true}));const u=ls.filter(l=>!l.settlement_id);for(let i=s.settle_count-1;i<u.length;i+=s.settle_count)add(u[i].day,{s,done:false})}}
+    else{const all=lessonsOf(s.id).filter(l=>l.status!=='canceled').sort(asc),ls=all.filter(billable),g={};all.filter(l=>l.settlement_id).forEach(l=>(g[l.settlement_id]=g[l.settlement_id]||[]).push(l));
+      const un=ls.filter(l=>!l.settlement_id);Object.values(g).forEach(a=>add(unitEnd(a,un).d,{s,done:!a.some(remaining)}));const u=un;for(let i=s.settle_count-1;i<u.length;i+=s.settle_count)add(u[i].day,{s,done:false})}}
   return m}
 function calHtml(m){const sm=settleMap(),[y,mo]=S.ym.split('-').map(Number),first=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate(),t=todayS();
   let c='';for(let i=0;i<first;i++)c+='<i></i>';
@@ -261,7 +266,7 @@ V.detail=()=>{const s=stu(S.did);if(!s){S.view='students';return V.students()}co
   const i=nl.indexOf(cur),prev=i>0?[...nl.slice(0,i)].reverse().find(l=>S.d.homeworks.some(h=>h.lesson_id===l.id)):null,
     ph=prev?S.d.homeworks.filter(h=>h.lesson_id===prev.id):[],mine=cur?S.d.homeworks.filter(h=>h.lesson_id===cur.id):[],bkAll=S.d.books.filter(x=>x.student_id===s.id),bk=bkAll.filter(x=>!x.done),em=!!S.bkEdit,
     ppct=ph.length?Math.round(ph.filter(h=>h.result==='done').length/ph.length*100):null,nth=cur&&cur.status==='present'?nl.filter(l=>l.status==='present'&&asc(l,cur)<=0).length:0;
-  const boxes=s.pay_type==='count'?`<div style="margin:8px 0">${Array.from({length:s.settle_count},(_,k)=>{const l=b.unit[k],c=l&&(l.status==='present'?['f','✓']:l.status==='noshow'?['x','×']:l.status==='absent_pre'?(child(l)&&child(l).status==='present'?['f','✓']:['x','결']):['','']);return `<span class="box ${c?c[0]:''}">${c&&c[1]?c[1]:k+1}</span>`}).join('')}</div><div class="mut">${b.last?`이번 수업 기간 ${md(b.last.period_start)} ~ ${md(b.last.period_end)} · ${b.used}/${s.settle_count}회 진행${b.unc.length>=s.settle_count?` · 다음 정산 ${md(b.unc[s.settle_count-1].day)} 수업 후`:''}`:'아직 선결제 전이에요'} · 노쇼도 횟수에 포함돼요</div>`:`<div class="mut">이번 수업 기간 ${md(b.calc.from)} ~ ${md(b.calc.to)} · ${b.paid?'결제 '+(b.paid.status==='paid'?'완료':'대기'):'아직 정산 전'}</div><div class="mut">${b.calc.n}회 × ${s.hours||1}시간 × ${won(s.amount)} = <b style="color:var(--ink)">${won(b.calc.amt)}</b> (선불) · 다음 정산일 ${md(b.next)}</div>`;
+  const boxes=s.pay_type==='count'?`<div style="margin:8px 0">${Array.from({length:s.settle_count},(_,k)=>{const l=b.unit[k],c=l&&(l.status==='present'?['f','✓']:l.status==='noshow'?['x','×']:l.status==='absent_pre'?(child(l)&&child(l).status==='present'?['f','✓']:(child(l)?['','보']:['x','결'])):['','']);return `<span class="box ${c?c[0]:''}">${c&&c[1]?c[1]:k+1}</span>`}).join('')}</div><div class="mut">${b.pre?`정산 전 · 수업 ${b.used}/${s.settle_count}회 진행됨 (정산하면 이미 한 수업도 포함돼요)`:`이번 수업 기간 ${md(b.per[0])} ~ ${md(b.per[1])} · ${b.used}/${s.settle_count}회 진행 · 다음 정산 ${md(b.end.d)} 수업 후${b.end.shift?' (결석 보강 전이라 한 회 밀렸어요)':''}`} · 노쇼도 횟수에 포함돼요</div>`:`<div class="mut">이번 수업 기간 ${md(b.calc.from)} ~ ${md(b.calc.to)} · ${b.paid?'결제 '+(b.paid.status==='paid'?'완료':'대기'):'아직 정산 전'}</div><div class="mut">${b.calc.n}회 × ${s.hours||1}시간 × ${won(s.amount)} = <b style="color:var(--ink)">${won(b.calc.amt)}</b> (선불) · 다음 정산일 ${md(b.next)}</div>`;
   const rec=!cur?'<div class="mut" style="margin-top:8px">수업이 아직 없어요. 홈의 일정편집에서 추가해 주세요.</div>':`
   <div class="row" style="margin:10px 0"><button class="btn g sm" data-act="lnav" data-v="-1" ${i<=0?'disabled':''} aria-label="이전 수업">◀ 이전</button>
   <div style="text-align:center"><b>${md(cur.day)} ${hm(cur.start_time)}</b><div class="mut" style="font-size:12px">${nth?nth+'회차 · ':''}${lv(cur).t}</div></div>
@@ -291,7 +296,7 @@ V.settings=()=>`<h1>설정</h1><button class="btn" style="width:100%;margin-bott
   <p class="mut">잠긴 기기는 15분 뒤 자동으로 풀립니다. 선생님 본인이 잠겼을 때는 15분 기다리거나 다른 기기에서 풀어 주세요.</p><button class="btn g" style="width:100%" data-act="logout">로그아웃</button>`;
 V.billing=()=>{const s=S.d.students[0],b=billing(s);
   return `<h1>수업료 정산</h1><div class="card"><div class="row"><b>${s.pay_type==='month'?`시급 ${won(s.amount)}`:`${s.settle_count}회 ${won(s.amount)}`}</b><span class="mut">${s.pay_type==='month'?`매월 ${s.settle_day}일 선불`:`${s.settle_count}회 단위 선불`}</span></div>${stepper(b.step)}
-  <div class="mut">${s.pay_type==='month'?`이번 수업 기간 ${md(b.calc.from)} ~ ${md(b.calc.to)} · 다음 정산일 ${md(b.next)}`:b.last?`${md(b.last.period_start)} ~ ${md(b.last.period_end)} · ${b.used}/${s.settle_count}회 진행`:'아직 정산 전이에요'}</div></div>
+  <div class="mut">${s.pay_type==='month'?`이번 수업 기간 ${md(b.calc.from)} ~ ${md(b.calc.to)} · 다음 정산일 ${md(b.next)}`:b.pre?`정산 전 · ${b.used}/${s.settle_count}회 진행`:`${md(b.per[0])} ~ ${md(b.per[1])} · ${b.used}/${s.settle_count}회 진행${b.end.shift?' · 결석 보강 전':''}`}</div></div>
   <div class="card"><b>정산 내역</b>${b.sets.length?b.sets.map(x=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><span>${md(x.period_start)} ~ ${md(x.period_end)} · ${x.lesson_count}회</span>${chip(x.status==='paid'?'입금 완료':'입금 대기',x.status==='paid'?'#d5eee9':'#d7e6ff')}</div><div style="font-weight:700">${won(x.amount)}</div>${x.comment?`<div class="mut" style="margin-top:4px">선생님 코멘트: ${esc(x.comment)}</div>`:''}</div>`).join(''):'<div class="mut" style="margin-top:6px">아직 정산 내역이 없어요</div>'}</div>
   <div class="card"><b>정산 기준</b><div class="mut" style="margin-top:6px;line-height:1.6">수업료는 선불이에요. 해당 기간(또는 해당 횟수) 수업을 시작하기 전에 먼저 입금해요.<br>사전에 알린 결석은 보강할 수 있고, 보강 횟수에는 제한이 없어요.<br>당일 노쇼는 보강이 없고 수업 횟수와 수업료에 포함돼요.</div></div>`};
 V.progress=()=>{const s=S.d.students[0],bk=S.d.books.filter(b=>b.student_id===s.id),last={};
