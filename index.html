@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f7a6d">
+<title>과외관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--t:#1f7a6d;--bg:#f4f6f5;--ink:#1d2624;--mut:#5b6663;--line:#e3e8e6;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#e9eceb;font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{max-width:480px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;overflow-x:hidden}
+#screen{padding:16px 16px 120px;min-height:100vh}
+h1{margin:0 0 14px;font-size:24px}h2{margin:18px 0 8px;font-size:16px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.12);margin-bottom:10px}
+.mut{color:var(--mut);font-size:13px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--t);color:#fff;font-weight:700;font-size:14px;padding:0 16px;transition:transform .12s,background .2s}
+.btn:active{transform:scale(.95)}.btn.g{background:#e3e8e6;color:var(--ink);font-weight:500}.btn.r{background:#ffd9d4;color:#7a1f14}
+.btn.sm{font-size:13px;padding:0 12px}.btn[disabled]{opacity:.5}
+.chip{font-size:12px;padding:2px 10px;border-radius:99px;white-space:nowrap;display:inline-block}
+.tag{border:1px solid #8c9793;border-radius:6px;padding:0 7px;font-size:12px;color:#3c4744}
+input,select,textarea{width:100%;min-height:44px;border:1px solid #cfd6d3;border-radius:10px;padding:0 12px;background:#fff}
+textarea{padding:10px 12px;min-height:72px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.flex{display:flex;gap:8px;flex-wrap:wrap}.flex>*{flex:1}
+/* nav */
+#nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid #d5dbd9;display:flex;align-items:center;z-index:5}
+#nav.hide{display:none}
+#nav .nt{flex:1;height:64px;border:0;background:none;font-size:14px;color:#3c4744;position:relative}
+#nav .nt span{position:relative;padding:4px 2px}
+#nav .nt span::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:3px;border-radius:2px;background:var(--t);transform:scaleX(0);transition:transform .3s var(--ease)}
+#nav .nt.on{color:var(--t);font-weight:700}#nav .nt.on span::after{transform:scaleX(1)}
+#nav .hw{flex:1;display:flex;justify-content:center}
+#nav .home{margin-top:-30px;width:86px;height:52px;border-radius:30px;background:var(--t);color:#fff;border:5px solid var(--bg);font-weight:700;font-size:14px;transition:transform .2s var(--ease)}
+#nav .home:active,#nav .home.pop{transform:scale(.9)}
+/* calendar */
+.cal .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal .hd button{width:44px;height:44px;border:0;border-radius:50%;background:#e3e8e6;font-size:16px}
+.cal .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal .w{font-size:12px;color:var(--mut);padding:4px 0}
+.cd{height:48px;border:2px solid transparent;border-radius:12px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:background .2s,transform .12s}
+.cd:active{transform:scale(.9)}.cd span{font-size:14px}.cd em{display:flex;gap:2px;height:8px;align-items:center;font-style:normal}
+.cd.sel{background:#cfe9e4}.cd.today{border-color:var(--t)}
+.df{width:7px;height:7px;border-radius:50%}.dr{width:7px;height:7px;border-radius:50%;border:2px solid;box-sizing:border-box}.dx{font-size:11px;line-height:8px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:8px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.lc{border-left:5px solid var(--t)}
+/* stepper / bars */
+.stp{display:flex;gap:4px;margin:8px 0}.stp div{flex:1;text-align:center;font-size:11px;color:var(--mut);padding-top:8px;border-top:4px solid #d5dbd9;transition:border-color .4s}
+.stp .on{border-color:var(--t);color:var(--t);font-weight:700}
+.bar{height:12px;border-radius:6px;background:#e3e8e6;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--t);border-radius:6px;transform-origin:left}
+.box{display:inline-flex;width:34px;height:34px;border-radius:8px;border:2px solid #cfd6d3;align-items:center;justify-content:center;font-size:13px;margin:0 4px 4px 0}
+.box.f{background:var(--t);border-color:var(--t);color:#fff}.box.x{border-color:#c25a4a;color:#c25a4a}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line)}.chk input{width:22px;min-height:22px;height:22px}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #cfd6d3;padding:0;transition:transform .15s}.sw button.on{border-color:var(--ink);transform:scale(1.1)}
+.wd{display:flex;gap:4px}.wd button{flex:1;height:44px;border-radius:10px;border:1px solid #cfd6d3;background:#fff}.wd button.on{background:var(--t);color:#fff;border-color:var(--t)}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid #cfd6d3;background:#fff}.seg button.on{background:var(--t);color:#fff;border-color:var(--t);font-weight:700}
+/* login */
+.lgn{display:flex;flex-direction:column;align-items:center;gap:20px;padding-top:104px;min-height:90vh}
+.lgn h1{font-size:38px;letter-spacing:-1px;margin:0}
+#pin{width:240px;border:0;border-bottom:3px dashed var(--ink);background:transparent;font-size:34px;font-weight:700;letter-spacing:22px;text-align:center;padding:4px 0 8px 22px;border-radius:0;outline:none}
+.shake{animation:shake .4s}
+.err{background:#ffe9e6;color:#7a1f14;border-radius:14px;padding:14px 16px;text-align:center;line-height:1.6;font-weight:500;animation:pop .3s var(--ease)}
+/* sheet, toast */
+.bd{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;animation:fade .2s}
+.sh{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;max-height:88vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));z-index:21;animation:sheet .3s var(--ease)}
+.out .bd{animation:fadeo .2s forwards}.out .sh{animation:sheeto .2s forwards}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;background:#1d2624;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90%;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(-8px)}
+/* transitions */
+.a-fade{animation:fade .3s}.a-r{animation:inR .32s var(--ease)}.a-l{animation:inL .32s var(--ease)}.a-push{animation:inP .34s var(--ease)}.a-pop{animation:inO .34s var(--ease)}.a-up{animation:inU .45s var(--ease)}
+.go .card{animation:up .4s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
+.go .bar i{animation:grow .8s .2s var(--ease) both}
+.cal .g.m{animation:fade .25s}
+@keyframes inR{from{opacity:0;transform:translateX(36px)}}@keyframes inL{from{opacity:0;transform:translateX(-36px)}}
+@keyframes inP{from{opacity:0;transform:translateX(70px)}}@keyframes inO{from{opacity:0;transform:translateX(-70px)}}
+@keyframes inU{from{opacity:0;transform:translateY(40px) scale(.97)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}@keyframes grow{from{transform:scaleX(0)}}
+@keyframes fade{from{opacity:0}}@keyframes fadeo{to{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.92)}}
+@keyframes sheet{from{transform:translateX(-50%) translateY(100%)}}@keyframes sheeto{to{transform:translateX(-50%) translateY(100%)}}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app"><main id="screen"></main><nav id="nav" class="hide"></nav></div>
+<div id="sheetRoot"></div><div id="toast"></div>
+<script>
+/* Supabase publishable key is meant to be public. All data is behind the PIN-checked RPCs (t_login/t_load/t_do). */
+const SB='https://abxgimxwtvbjnmcuyqjx.supabase.co/rest/v1/rpc/',KEY='sb_publishable_r0lb4yHdSetm6V3dqZ7d6Q_jtkT7-w2';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>Number(n).toLocaleString('ko-KR')+'원';
+const todayS=()=>new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'});
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const WD='일월화수목금토',md=s=>{const d=pd(s);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`},hm=t=>t.slice(0,5);
+const COLORS=[['청록','#1f7a6d'],['주황','#c25e00'],['파랑','#2f6fdb'],['보라','#8a4fc7'],['분홍','#c2336b'],['올리브','#7a6a00']];
+const NAV={t:['settings','home','students'],p:['billing','home','progress'],s:['homework','home','progress']};
+const LABEL={settings:'설정',students:'학생관리',billing:'정산',progress:'진도·숙제',homework:'숙제'};
+const dev=localStorage.dev||(localStorage.dev=crypto.randomUUID());
+const S={tok:localStorage.tok||null,role:null,d:null,view:'home',ym:todayS().slice(0,7),sel:todayS(),anim:null,did:null,sheetMode:null};
+
+async function rpc(fn,body){const r=await fetch(SB+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+const ERR={pin_taken:'다른 사람이 쓰는 PIN이에요. 다른 숫자로 해 주세요.',bad:'입력을 확인해 주세요.',not_ready:'아직 정산할 수 없어요.'};
+async function load(){const d=await rpc('t_load',{p_token:S.tok});if(d.err){logout('다시 로그인해 주세요.');return false}
+  d.students=d.students.filter(s=>!s.archived);const ok=new Set(d.students.map(s=>s.id));d.lessons=d.lessons.filter(l=>ok.has(l.student_id));
+  d.settlements=d.settlements||[];d.locks=d.locks||[];S.d=d;S.role=d.role;return true}
+async function act(op,a){try{const r=await rpc('t_do',{p_token:S.tok,p_op:op,p_a:a});if(r.err==='auth'){logout('다시 로그인해 주세요.');return null}
+  if(r.err){toast(ERR[r.err]||'실패했어요');return null}await load();render();return r}catch(e){toast('네트워크 오류예요. 다시 시도해 주세요.');return null}}
+function logout(msg){if(S.tok)rpc('t_logout',{p_token:S.tok}).catch(()=>{});localStorage.removeItem('tok');S.tok=null;S.d=null;closeSheet(true);S.anim='up';render();if(msg)toast(msg)}
+
+/* ---------- derived data ---------- */
+const stu=id=>S.d.students.find(x=>x.id===id);
+const lessonsOf=id=>S.d.lessons.filter(l=>l.student_id===id);
+const child=l=>S.d.lessons.find(x=>x.from_lesson===l.id&&x.status!=='canceled');
+const counted=l=>l.status==='present'||l.status==='noshow';
+function lv(l){const t=todayS(),c=child(l);
+  if(l.status==='canceled')return{t:'취소',bg:'#e3e8e6',sh:'x'};
+  if(l.status==='present')return{t:l.is_makeup?'보강 완료':'출석',bg:'#d5eee9',sh:l.is_makeup?'ring':'fill'};
+  if(l.status==='noshow')return{t:'당일 노쇼',bg:'#ffd0cc',sh:'x'};
+  if(l.status==='absent_pre')return{t:'사전 결석',bg:'#ffd9d4',sh:'x',link:c?`→ ${md(c.day)} 보강 ${c.status==='present'?'완료':'예정'}`:''};
+  const from=l.from_lesson&&S.d.lessons.find(x=>x.id===l.from_lesson),link=from?`${md(from.day)} 결석분 보강`:'';
+  if(l.day<t)return{t:'출결 입력 필요',bg:'#fff0c2',sh:l.is_makeup?'ring':'fill',link};
+  return{t:l.is_makeup?'보강 예정':'예정',bg:l.is_makeup?'#e8dcff':'#d7e6ff',sh:l.is_makeup?'ring':'fill',link}}
+function billing(s){const t=todayS(),unb=lessonsOf(s.id).filter(l=>counted(l)&&!l.settlement_id&&l.day<=t);let due=t,ready;
+  if(s.pay_type==='month'){const d=pd(t),ld=(y,m)=>new Date(y,m+1,0).getDate();let y=d.getFullYear(),m=d.getMonth(),dd=Math.min(s.settle_day,ld(y,m));
+    if(d.getDate()<dd){m--;if(m<0){m=11;y--}dd=Math.min(s.settle_day,ld(y,m))}due=fmt(new Date(y,m,dd));ready=unb.some(l=>l.day<=due)}
+  else ready=unb.length>=s.settle_count;
+  const sets=S.d.settlements.filter(x=>x.student_id===s.id).sort((a,b)=>a.created_at<b.created_at?1:-1),last=sets[0];
+  const step=last&&last.status==='billed'?2:ready?1:(last&&!unb.length?3:0);return{unb,due,ready,sets,last,step}}
+const units=id=>S.d.units.filter(u=>u.student_id===id);
+const unitPct=id=>{const u=units(id);return u.length?Math.round(u.filter(x=>x.done).length/u.length*100):null};
+function hwRate(id){const h=S.d.homeworks.filter(x=>x.student_id===id&&x.result);if(!h.length)return null;
+  return Math.round(h.reduce((a,x)=>a+{done:1,partial:.5,missed:0}[x.result],0)/h.length*100)}
+const HWL={done:'완료',partial:'부분',missed:'미완'},HWC={done:'#d5eee9',partial:'#fff0c2',missed:'#ffd9d4'};
+const chip=(t,bg)=>`<span class="chip" style="background:${bg}">${esc(t)}</span>`;
+const tags=s=>`<span class="tag">${esc(s.grade||'-')}</span> <span class="tag">${esc(s.subject||'-')}</span>`;
+const stepper=i=>`<div class="stp">${['진행 중','정산 가능','입금 대기','입금 완료'].map((x,k)=>`<div class="${k<=i?'on':''}">${x}</div>`).join('')}</div>`;
+const pct=(label,p,sub='')=>`<div class="card"><div class="row"><b>${label}</b><b>${p==null?'-':p+'%'}</b></div><div class="bar"><i style="width:${p||0}%"></i></div>${sub?`<div class="mut">${sub}</div>`:''}</div>`;
+
+/* ---------- calendar ---------- */
+function calHtml(m){const[y,mo]=S.ym.split('-').map(Number),first=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate(),t=todayS();
+  let c='';for(let i=0;i<first;i++)c+='<i></i>';
+  for(let d=1;d<=n;d++){const ds=`${S.ym}-${String(d).padStart(2,'0')}`,dots=S.d.lessons.filter(l=>l.day===ds).slice(0,4).map(l=>{const col=stu(l.student_id).color,v=lv(l);
+    return v.sh==='x'?`<b class="dx" style="color:${col}">×</b>`:v.sh==='ring'?`<b class="dr" style="border-color:${col}"></b>`:`<b class="df" style="background:${col}"></b>`}).join('');
+    c+=`<button class="cd${ds===S.sel?' sel':''}${ds===t?' today':''}" data-act="pick" data-v="${ds}" aria-label="${mo}월 ${d}일"><span>${d}</span><em>${dots}</em></button>`}
+  const names=S.d.students.length>1||S.role==='t'?S.d.students.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join(''):'';
+  return `<div class="card cal"><div class="hd"><button data-act="mon" data-v="-1" aria-label="이전 달">◀</button><b>${y}년 ${mo}월</b><button data-act="mon" data-v="1" aria-label="다음 달">▶</button></div>
+  <div class="g">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}</div><div class="g${m?' m':''}">${c}</div>
+  ${names?`<div class="lg" style="font-size:13px;color:var(--ink)">${names}</div>`:''}<div class="lg"><span>● 정규</span><span>◯ 보강</span><span>× 결석·노쇼·취소</span></div></div>`}
+
+/* ---------- views ---------- */
+const V={};
+function lessonCard(l,edit){const s=stu(l.student_id),v=lv(l),settled=!!l.settlement_id;let b='';
+  if(edit){
+    if(l.status==='scheduled')b=`<button class="btn sm" data-act="st" data-v="${l.id}|present">출석</button><button class="btn sm g" data-act="st" data-v="${l.id}|absent_pre">사전 결석</button><button class="btn sm g" data-act="st" data-v="${l.id}|noshow">당일 노쇼</button><button class="btn sm g" data-act="move" data-v="${l.id}">옮기기</button><button class="btn sm g" data-act="st" data-v="${l.id}|canceled">취소</button>`;
+    if(l.status==='present')b=`<button class="btn sm" data-act="log" data-v="${l.id}">${l.logged_at?'일지 수정':'일지 작성'}</button>`;
+    if(l.status==='absent_pre'&&!child(l))b=`<button class="btn sm" data-act="makeup" data-v="${l.id}">보강 잡기</button>`;
+    if(l.status!=='scheduled'&&!settled)b+=`<button class="btn sm g" data-act="st" data-v="${l.id}|scheduled">출결 다시 선택</button>`;
+    if(settled)b+=`<span class="mut" style="align-self:center">정산 완료된 수업</span>`}
+  const noshowNote=l.status==='noshow'?'<div class="mut">보강 없음 · 횟수에 포함</div>':'';
+  return `<div class="card lc" style="border-left-color:${s.color}"><div class="row"><b>${md(l.day)} ${hm(l.start_time)} ${esc(s.name)}</b>${chip(v.t,v.bg)}</div>
+  ${l.is_makeup?'<div class="mut">보강 수업</div>':''}${v.link?`<div style="font-size:13px;color:#4b2fa0;font-weight:500">${esc(v.link)}</div>`:''}${noshowNote}
+  ${l.log_content||l.log_progress?`<div class="mut" style="margin-top:6px">${esc(l.log_content||'')}${l.log_progress?` · 진도: ${esc(l.log_progress)}`:''}</div>`:''}
+  ${b?`<div class="flex" style="margin-top:10px">${b}</div>`:''}</div>`}
+V.home=()=>{const t=todayS(),isT=S.role==='t',ls=S.d.lessons.filter(l=>l.day===S.sel);let top='';
+  if(isT){const todayN=S.d.lessons.filter(l=>l.day===t&&l.status!=='canceled').length,rdy=S.d.students.filter(s=>billing(s).ready&&billing(s).step!==2);
+    top=`<h1>안녕하세요 선생님!</h1><div class="card"><b>오늘 수업 ${todayN} · 정산 필요 ${rdy.length}</b>${rdy.map(s=>`<div class="row" style="margin-top:8px"><span>${esc(s.name)} 정산 가능</span><button class="btn sm" data-act="open" data-v="${s.id}">정산하기</button></div>`).join('')}</div>`}
+  else{const s=S.d.students[0],nx=S.d.lessons.filter(l=>l.status==='scheduled'&&l.day>=t).sort((a,b)=>(a.day+a.start_time)<(b.day+b.start_time)?-1:1)[0];
+    top=`<h1>${esc(s.name)} ${S.role==='p'?'학부모님':'학생'}</h1><div class="card"><div class="mut">다음 수업</div><b style="font-size:18px">${nx?`${md(nx.day)} ${hm(nx.start_time)}`:'예정된 수업이 없어요'}</b></div>`;
+    if(S.role==='p'){const b=billing(s),mm=t.slice(0,7),mo=lessonsOf(s.id).filter(l=>l.day.startsWith(mm)),c=k=>mo.filter(l=>l.status===k).length;
+      top+=`<div class="card"><div class="row"><b>이번 정산</b>${chip(['진행 중','정산 가능','입금 대기','입금 완료'][b.step],'#d7e6ff')}</div>${stepper(b.step)}</div>
+      <div class="card"><b>이번 달 출결</b><div class="flex" style="margin-top:8px">${chip('출석 '+c('present'),'#d5eee9')}${chip('사전 결석 '+c('absent_pre'),'#ffd9d4')}${chip('노쇼 '+c('noshow'),'#ffd0cc')}</div></div>`}
+    else{const hw=S.d.homeworks.filter(h=>!h.result);top+=`<div class="card"><b>이번 숙제</b>${hw.length?hw.map(h=>`<div style="margin-top:6px">• ${esc(h.title)}</div>`).join(''):'<div class="mut">남은 숙제가 없어요</div>'}</div>`}}
+  const days=ls.length?ls.map(l=>lessonCard(l,isT)).join(''):`<div class="card mut">${md(S.sel)} 수업이 없어요</div>`;
+  return top+calHtml(S.calAnim)+`<div class="row" style="margin:16px 0 8px"><h2 style="margin:0">${md(S.sel)} 수업</h2>${isT?'<button class="btn sm" data-act="sched">일정편집</button>':''}</div>`+days};
+V.students=()=>{const cards=S.d.students.map(s=>{const b=billing(s),nx=S.d.lessons.filter(l=>l.student_id===s.id&&l.status==='scheduled'&&l.day>=todayS()).sort((a,b)=>(a.day+a.start_time)<(b.day+b.start_time)?-1:1)[0];
+    const st=b.step===2?chip('입금 대기','#d7e6ff'):b.ready?chip(s.pay_type==='count'?`정산 가능 · ${s.settle_count}/${s.settle_count}회`:'정산 가능','#ffe6bd'):s.pay_type==='count'?chip(`${b.unb.length}/${s.settle_count}회`,'#e3e8e6'):chip(`${b.due.slice(5).replace('-','/')} 이후 정산`,'#e3e8e6');
+    return `<button class="card" data-act="open" data-v="${s.id}" style="text-align:left;border:0;min-height:170px;display:flex;flex-direction:column;gap:8px;width:100%;margin:0"><div>${tags(s)}</div>
+    <div style="font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px"><i style="width:12px;height:12px;border-radius:50%;background:${s.color}"></i>${esc(s.name)}</div>
+    <div class="mut">${s.pay_type==='month'?`월별 · ${won(s.amount)}<br>매월 ${s.settle_day}일 정산`:`횟수제 · 회당 ${won(s.amount)}<br>${s.settle_count}회 단위 정산`}</div><div>${st}</div>
+    <div class="mut" style="margin-top:auto;border-top:1px solid var(--line);padding-top:8px">${nx?`다음 수업 ${md(nx.day)} ${hm(nx.start_time)}`:'예정된 수업 없음'}</div></button>`}).join('');
+  return `<h1>학생관리</h1>${S.d.students.length?'<div class="mut" style="margin:-8px 0 12px">학생 선택</div>':'<div class="card" style="text-align:center;padding:32px 16px"><b>아직 학생이 없어요</b><div class="mut" style="margin:6px 0 16px">첫 학생을 추가하면 일정과 정산을 시작할 수 있어요.</div></div>'}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${cards}<button data-act="add" aria-label="학생 추가" style="min-height:120px;border:2px dashed #9aa5a1;border-radius:18px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#3c4744"><span style="font-size:34px;line-height:1">+</span><span style="font-size:13px">학생 추가</span></button></div>`};
+V.add=()=>{const m=S.form.pay_type==='month';return `<a data-act="back" style="color:var(--t);cursor:pointer;display:inline-block;min-height:44px;line-height:44px">← 학생관리</a><h1>학생 추가</h1><div class="card">
+  <label for="f_name">이름</label><input id="f_name"><div class="flex"><div><label for="f_grade">학년</label><input id="f_grade" placeholder="고2"></div><div><label for="f_subject">과목</label><input id="f_subject" placeholder="수학"></div></div>
+  <label>달력 색</label><div class="sw" id="f_color">${COLORS.map(([n,c],i)=>`<button aria-label="${n}" data-act="fcolor" data-v="${i}" class="${S.form.color===i?'on':''}" style="background:${c}"></button>`).join('')}</div>
+  <label>정산 방식</label><div class="seg"><button data-act="fpay" data-v="month" class="${m?'on':''}">월별</button><button data-act="fpay" data-v="count" class="${m?'':'on'}">횟수제</button></div>
+  <label for="f_amount">${m?'월 수업료(원)':'회당 수업료(원)'}</label><input id="f_amount" type="number" inputmode="numeric">
+  ${m?'<label for="f_day">정산일 (매월 몇 일)</label><input id="f_day" type="number" min="1" max="31" inputmode="numeric">':'<label for="f_cnt">몇 회마다 정산</label><input id="f_cnt" type="number" min="1" inputmode="numeric">'}
+  <label for="f_spin">학생 PIN (4자리)</label><input id="f_spin" inputmode="numeric" maxlength="4"><label for="f_ppin">학부모 PIN (4자리)</label><input id="f_ppin" inputmode="numeric" maxlength="4">
+  <div class="mut" style="margin-top:6px">다른 학생·학부모·선생님 PIN과 겹치면 저장되지 않아요.</div><button class="btn" style="width:100%;margin-top:14px" data-act="addgo">추가</button></div>`};
+V.detail=()=>{const s=stu(S.did);if(!s){S.view='students';return V.students()}const b=billing(s),us=units(s.id),up=unitPct(s.id),hr=hwRate(s.id),logs=lessonsOf(s.id).filter(l=>l.log_content||l.log_progress).sort((a,c)=>a.day<c.day?1:-1).slice(0,3);
+  const boxes=s.pay_type==='count'?`<div style="margin:8px 0">${Array.from({length:s.settle_count},(_,i)=>{const l=b.unb[i];return `<span class="box ${l?(l.status==='noshow'?'x':'f'):''}">${l?(l.status==='noshow'?'×':'✓'):i+1}</span>`}).join('')}</div><div class="mut">노쇼도 횟수에 포함돼요</div>`:`<div class="mut">정산 기준일 ${b.due.slice(5).replace('-','/')} · 미정산 수업 ${b.unb.filter(l=>l.day<=b.due).length}회</div>`;
+  return `<a data-act="back" style="color:var(--t);cursor:pointer;display:inline-block;min-height:44px;line-height:44px">← 학생관리</a>
+  <div class="row"><h1 style="margin:0;display:flex;align-items:center;gap:8px"><i style="width:14px;height:14px;border-radius:50%;background:${s.color}"></i>${esc(s.name)}</h1><button class="btn sm g" data-act="editst">정보 수정</button></div>
+  <div style="margin:8px 0">${tags(s)}</div>
+  <div class="card"><div class="row"><b>정산</b><span class="mut">${s.pay_type==='month'?`월 ${won(s.amount)} · 매월 ${s.settle_day}일`:`회당 ${won(s.amount)} · ${s.settle_count}회 단위`}</span></div>${stepper(b.step)}${boxes}
+  ${b.ready&&b.step!==2?`<button class="btn" style="width:100%;margin-top:10px" data-act="settle">정산하기</button>`:''}
+  ${b.last&&b.last.status==='billed'?`<button class="btn" style="width:100%;margin-top:10px" data-act="paid" data-v="${b.last.id}">입금 확인 (${won(b.last.amount)})</button>`:''}</div>
+  <div class="card"><b>정산 이력</b>${b.sets.length?b.sets.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><span>${md(x.period_start)} ~ ${md(x.period_end)} · ${x.lesson_count}회</span>${chip(x.status==='paid'?'입금 완료':'입금 대기',x.status==='paid'?'#d5eee9':'#d7e6ff')}</div><div class="mut">${won(x.amount)}${x.comment?` · ${esc(x.comment)}`:''}</div><button class="btn sm g" style="margin-top:6px" data-act="cmt" data-v="${x.id}">코멘트 ${x.comment?'수정':'쓰기'}</button></div>`).join(''):'<div class="mut" style="margin-top:6px">아직 없어요</div>'}</div>
+  ${pct('진도율',up,`단원 ${us.filter(u=>u.done).length}/${us.length} 완료`)}
+  <div class="card"><b>단원 체크리스트</b>${us.map(u=>`<label class="chk" style="margin:0;color:var(--ink);font-size:15px"><input type="checkbox" data-act="unit" data-v="${u.id}" ${u.done?'checked':''}><span style="flex:1">${esc(u.title)}</span><button class="btn sm g" data-act="udel" data-v="${u.id}" aria-label="삭제">삭제</button></label>`).join('')}
+  <div class="flex" style="margin-top:8px"><input id="u_new" placeholder="새 단원 이름" style="flex:3"><button class="btn" data-act="uadd" style="flex:1">추가</button></div></div>
+  ${pct('숙제 성취율',hr,'완료 1 · 부분 0.5 · 미완 0 으로 계산')}
+  <div class="card"><b>최근 수업 일지</b>${logs.length?logs.map(l=>`<div style="padding:6px 0"><span class="mut">${md(l.day)}</span> ${esc(l.log_content||'')}${l.log_progress?` <span class="mut">· ${esc(l.log_progress)}</span>`:''}</div>`).join(''):'<div class="mut" style="margin-top:6px">아직 없어요</div>'}</div>
+  <div class="card"><b>PIN 재설정</b><div class="flex" style="margin-top:8px"><button class="btn g" data-act="pin" data-v="s">학생 PIN</button><button class="btn g" data-act="pin" data-v="p">학부모 PIN</button></div>
+  <label>달력 색</label><div class="sw">${COLORS.map(([n,c])=>`<button aria-label="${n}" data-act="color" data-v="${c}" class="${s.color===c?'on':''}" style="background:${c}"></button>`).join('')}</div></div>
+  <button class="btn r" style="width:100%" data-act="arch">수업 종료(보관)</button>`};
+V.settings=()=>`<h1>설정</h1><div class="card"><div class="row"><b>관리자 PIN</b><span>••••</span></div><label for="ap">새 PIN (4자리 숫자)</label><input id="ap" inputmode="numeric" maxlength="4" placeholder="••••">
+  <div class="mut" style="margin:6px 0">다른 학생·학부모 PIN과 겹치면 저장되지 않아요.</div><button class="btn" data-act="apin">PIN 변경</button></div>
+  <h2>잠긴 기기</h2><div class="card">${S.d.locks.length?S.d.locks.map(k=>`<div class="row" style="min-height:56px"><div><div style="font-weight:500">${esc(k.label||'알 수 없는 기기')}</div><div class="mut">${new Date(k.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}까지 잠김</div></div><button class="btn sm g" data-act="unlock" data-v="${esc(k.key)}">잠금 풀기</button></div>`).join(''):'<div class="mut">잠긴 기기가 없어요</div>'}</div>
+  <p class="mut">잠긴 기기는 15분 뒤 자동으로 풀립니다. 선생님 본인이 잠겼을 때는 15분 기다리거나 다른 기기에서 풀어 주세요.</p><button class="btn g" style="width:100%" data-act="logout">로그아웃</button>`;
+V.billing=()=>{const s=S.d.students[0],b=billing(s),t=todayS();const cur=lessonsOf(s.id).filter(l=>counted(l)&&!l.settlement_id&&l.day<=t),ab=lessonsOf(s.id).filter(l=>l.status==='absent_pre'&&!l.settlement_id).length;
+  return `<h1>수업료 정산</h1><div class="card"><div class="row"><b>${s.pay_type==='month'?`월 ${won(s.amount)}`:`회당 ${won(s.amount)}`}</b><span class="mut">${s.pay_type==='month'?`매월 ${s.settle_day}일 정산`:`${s.settle_count}회 단위 정산`}</span></div>${stepper(b.step)}
+  <div class="mut">진행 중인 기간: 출석 ${cur.filter(l=>l.status==='present').length}회 · 노쇼 ${cur.filter(l=>l.status==='noshow').length}회 · 사전 결석 ${ab}회</div></div>
+  <div class="card"><b>정산 내역</b>${b.sets.length?b.sets.map(x=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><span>${md(x.period_start)} ~ ${md(x.period_end)} · ${x.lesson_count}회</span>${chip(x.status==='paid'?'입금 완료':'입금 대기',x.status==='paid'?'#d5eee9':'#d7e6ff')}</div><div style="font-weight:700">${won(x.amount)}</div>${x.comment?`<div class="mut" style="margin-top:4px">선생님 코멘트: ${esc(x.comment)}</div>`:''}</div>`).join(''):'<div class="mut" style="margin-top:6px">아직 정산 내역이 없어요</div>'}</div>
+  <div class="card"><b>정산 기준</b><div class="mut" style="margin-top:6px;line-height:1.6">사전에 알린 결석은 보강할 수 있고, 보강 횟수에는 제한이 없어요.<br>당일 노쇼는 보강이 없고 수업 횟수와 수업료에 포함돼요.</div></div>`};
+V.progress=()=>{const s=S.d.students[0],us=units(s.id);
+  return `<h1>진도·숙제</h1>${pct('진도율',unitPct(s.id),`단원 ${us.filter(u=>u.done).length}/${us.length} 완료`)}${pct('숙제 성취율',hwRate(s.id))}
+  <div class="card"><b>단원</b>${us.length?us.map(u=>`<div class="chk">${u.done?'✅':'⬜'} <span>${esc(u.title)}</span></div>`).join(''):'<div class="mut" style="margin-top:6px">아직 등록된 단원이 없어요</div>'}</div>
+  <details class="card"><summary>계산 방법</summary><div class="mut" style="margin-top:6px;line-height:1.6">진도율 = 완료한 단원 ÷ 전체 단원<br>숙제 성취율 = 완료 1, 부분 0.5, 미완 0 의 평균</div></details>`};
+V.homework=()=>{const s=S.d.students[0],hs=S.d.homeworks.filter(h=>h.student_id===s.id).sort((a,b)=>a.created_at<b.created_at?1:-1);
+  return `<h1>숙제</h1>${hs.length?hs.map(h=>`<div class="card"><div class="row"><span>${esc(h.title)}</span>${h.result?chip(HWL[h.result],HWC[h.result]):chip('진행 중','#d7e6ff')}</div></div>`).join(''):'<div class="card mut">등록된 숙제가 없어요</div>'}`};
+
+/* ---------- render / navigation ---------- */
+const isPush=v=>v==='detail'||v==='add',tabOf=v=>isPush(v)?'students':v;
+function go(v,extra={}){const o=NAV[S.role],from=S.view;let dir;
+  if(isPush(v))dir='push';else if(isPush(from))dir='pop';else dir=o.indexOf(v)>o.indexOf(from)?'r':'l';
+  S.view=v;Object.assign(S,extra);S.anim=dir;render();scrollTo(0,0)}
+function drawNav(){const n=$('#nav');if(!S.d){n.className='hide';n.innerHTML='';n.dataset.role='';return}
+  if(n.dataset.role!==S.role){const[a,,c]=NAV[S.role];n.dataset.role=S.role;n.innerHTML=`<button class="nt" data-act="nav" data-v="${a}"><span>${LABEL[a]}</span></button><div class="hw"><button class="home" data-act="nav" data-v="home">홈</button></div><button class="nt" data-act="nav" data-v="${c}"><span>${LABEL[c]}</span></button>`}
+  n.className='';n.querySelectorAll('.nt').forEach(b=>b.classList.toggle('on',b.dataset.v===tabOf(S.view)))}
+function render(){const sc=$('#screen');drawNav();
+  if(!S.tok||!S.d){sc.innerHTML=loginHtml();sc.className=S.anim?'a-'+S.anim:'';S.anim=null;const p=$('#pin');if(p)p.addEventListener('input',pinInput);return}
+  sc.className='';sc.innerHTML=V[S.view]();
+  if(S.anim){sc.querySelectorAll('.card').forEach((c,i)=>c.style.setProperty('--i',Math.min(i,8)));void sc.offsetWidth;sc.className='go a-'+S.anim;S.anim=null}S.calAnim=false}
+function loginHtml(){return `<div class="lgn"><h1>과외관리</h1><p class="mut" style="font-size:15px;margin:0 0 40px">PIN 4자리를 입력하세요</p>
+  <label for="pin" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">PIN 4자리</label>
+  <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••" autofocus><div id="lmsg" style="width:100%"></div>
+  <p class="mut" style="margin:0">숫자 4자리를 입력하면 바로 확인합니다</p></div>`}
+let busy=false;
+async function pinInput(e){const p=e.target;p.value=p.value.replace(/\D/g,'');if(p.value.length<4||busy)return;busy=true;p.disabled=true;
+  try{const r=await rpc('t_login',{p_pin:p.value,p_device:dev,p_label:navigator.userAgent.includes('iPhone')?'iPhone':/Android/.test(navigator.userAgent)?'Android':'PC'+' · '+(navigator.userAgent.match(/(Chrome|Safari|Firefox)/)||['브라우저'])[0]});
+    if(r.ok){S.tok=r.token;localStorage.tok=r.token;await load();S.view='home';S.ym=todayS().slice(0,7);S.sel=todayS();S.anim='up';busy=false;render();return}
+    const m=$('#lmsg');p.disabled=false;p.value='';p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');
+    m.innerHTML=r.locked?`<div class="err" role="alert">이 기기에서 PIN을 5번 틀려 ${new Date(r.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}까지 잠겼습니다.<br>시간이 지난 뒤 다시 입력하거나, 선생님께 개인적으로 연락해 주세요.</div>`:`<div class="err" role="alert">PIN이 맞지 않아요${r.left!=null?` (남은 시도 ${r.left}회)`:''}</div>`;
+    if(r.locked)p.disabled=true;else p.focus()}catch(x){p.disabled=false;toast('네트워크 오류예요. 다시 시도해 주세요.')}busy=false}
+
+/* ---------- sheets ---------- */
+function sheet(html){$('#sheetRoot').className='';$('#sheetRoot').innerHTML=`<div class="bd" data-act="closeSheet"></div><div class="sh" role="dialog">${html}</div>`}
+function closeSheet(now){const r=$('#sheetRoot');if(now||!r.firstChild){r.innerHTML='';return}r.className='out';setTimeout(()=>{if(r.className==='out')r.innerHTML=''},200)}
+const val=id=>($('#'+id)||{}).value||'';
+const dateTime=(d,t)=>`<div class="flex"><div><label for="s_d">날짜</label><input id="s_d" type="date" value="${d}"></div><div><label for="s_t">시간</label><input id="s_t" type="time" value="${t}"></div></div>`;
+
+/* ---------- actions ---------- */
+const A={
+ nav:v=>{if(v===S.view)return;go(v)},
+ back:()=>go('students'),
+ closeSheet:()=>closeSheet(),
+ pick:v=>{S.sel=v;render()},
+ mon:v=>{const[y,m]=S.ym.split('-').map(Number),d=new Date(y,m-1+Number(v),1);S.ym=fmt(d).slice(0,7);S.calAnim=true;render()},
+ st:v=>{const[id,status]=v.split('|');act('lesson_set',{id,status})},
+ move:v=>{const l=S.d.lessons.find(x=>x.id===v);S.sheetMode={id:v};sheet(`<h2 style="margin-top:0">수업 옮기기</h2>${dateTime(l.day,hm(l.start_time))}<button class="btn" style="width:100%;margin-top:14px" data-act="movego">옮기기</button>`)},
+ movego:async()=>{if(!val('s_d')||!val('s_t'))return toast('날짜와 시간을 넣어 주세요');if(await act('lesson_set',{id:S.sheetMode.id,day:val('s_d'),time:val('s_t')})){S.sel=val('s_d');S.ym=S.sel.slice(0,7);closeSheet();render()}},
+ makeup:v=>{const l=S.d.lessons.find(x=>x.id===v);S.sheetMode={id:v};sheet(`<h2 style="margin-top:0">보강 잡기</h2><div class="mut">${md(l.day)} 결석분 · 횟수 제한은 없어요</div>${dateTime(l.day,hm(l.start_time))}<button class="btn" style="width:100%;margin-top:14px" data-act="makeupgo">보강 확정</button>`)},
+ makeupgo:async()=>{const l=S.d.lessons.find(x=>x.id===S.sheetMode.id);if(!val('s_d')||!val('s_t'))return toast('날짜와 시간을 넣어 주세요');
+   if(await act('lessons_add',{student_id:l.student_id,items:[{day:val('s_d'),time:val('s_t'),from:l.id}]})){S.sel=val('s_d');S.ym=S.sel.slice(0,7);closeSheet();render()}},
+ sched:()=>{if(!S.d.students.length)return toast('먼저 학생을 추가해 주세요');S.sheetMode={wd:new Set()};const end=fmt(new Date(pd(S.sel).getFullYear(),pd(S.sel).getMonth()+1,0));
+   sheet(`<h2 style="margin-top:0">일정편집</h2><label for="e_s">학생</label><select id="e_s">${S.d.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
+   <label for="e_t">시간</label><input id="e_t" type="time" value="16:00"><label>반복 요일</label><div class="wd">${[...WD].map((w,i)=>`<button data-act="wd" data-v="${i}">${w}</button>`).join('')}</div>
+   <div class="flex"><div><label for="e_a">시작일</label><input id="e_a" type="date" value="${S.sel}"></div><div><label for="e_b">종료일</label><input id="e_b" type="date" value="${end}"></div></div>
+   <div class="mut" style="margin-top:6px">요일을 고르지 않으면 시작일 하루만 추가해요. 같은 시간에 이미 수업이 있으면 건너뜁니다.</div><button class="btn" style="width:100%;margin-top:14px" data-act="schedgo">추가</button>`)},
+ wd:(v,b)=>{const w=S.sheetMode.wd;w.has(v)?w.delete(v):w.add(v);b.classList.toggle('on')},
+ schedgo:async()=>{const a=val('e_a'),e=val('e_b')||a,t=val('e_t');if(!a||!t)return toast('시작일과 시간을 넣어 주세요');const wd=S.sheetMode.wd,items=[];
+   for(let d=pd(a),end=pd(e);d<=end&&items.length<200;d.setDate(d.getDate()+1))if(!wd.size?fmt(d)===a:wd.has(String(d.getDay())))items.push({day:fmt(d),time:t});
+   if(!items.length)return toast('추가할 날짜가 없어요');const r=await act('lessons_add',{student_id:val('e_s'),items});if(r){closeSheet();toast(`${r.added}개 추가했어요`)}},
+ log:v=>{const l=S.d.lessons.find(x=>x.id===v),pend=S.d.homeworks.filter(h=>h.student_id===l.student_id&&!h.result&&h.lesson_id!==l.id),cur=S.d.homeworks.find(h=>h.lesson_id===l.id&&!h.result);S.sheetMode={id:v};
+   sheet(`<h2 style="margin-top:0">${md(l.day)} 수업 일지</h2><label for="g_c">수업 내용</label><textarea id="g_c">${esc(l.log_content||'')}</textarea><label for="g_p">진도</label><input id="g_p" value="${esc(l.log_progress||'')}">
+   <label for="g_h">다음 숙제</label><input id="g_h" value="${esc(cur?cur.title:'')}">${pend.length?`<label>지난 숙제 확인</label>${pend.map(h=>`<div class="row" style="margin-bottom:6px"><span style="flex:1">${esc(h.title)}</span><select data-hw="${h.id}" style="width:110px"><option value="">선택</option><option value="done">완료</option><option value="partial">부분</option><option value="missed">미완</option></select></div>`).join('')}`:''}
+   <button class="btn" style="width:100%;margin-top:14px" data-act="loggo">저장</button>`)},
+ loggo:async()=>{const results=[...document.querySelectorAll('[data-hw]')].filter(s=>s.value).map(s=>({id:s.dataset.hw,result:s.value}));
+   if(await act('lesson_log',{id:S.sheetMode.id,content:val('g_c'),progress:val('g_p'),next_hw:val('g_h'),results})){closeSheet();toast('저장했어요')}},
+ open:v=>go('detail',{did:v}),
+ add:()=>go('add',{form:{pay_type:'month',color:S.d.students.length%COLORS.length}}),
+ fcolor:v=>{S.form.color=+v;document.querySelectorAll('#f_color button').forEach((b,i)=>b.classList.toggle('on',i===+v))},
+ fpay:v=>{S.form.pay_type=v;const keep=['f_name','f_grade','f_subject','f_spin','f_ppin'].map(i=>val(i));S.anim=null;render();['f_name','f_grade','f_subject','f_spin','f_ppin'].forEach((i,k)=>$('#'+i).value=keep[k])},
+ addgo:async()=>{const f=S.form,m=f.pay_type==='month',a={name:val('f_name').trim(),grade:val('f_grade'),subject:val('f_subject'),color:COLORS[f.color][1],pay_type:f.pay_type,amount:+val('f_amount'),student_pin:val('f_spin'),parent_pin:val('f_ppin')};
+   if(m)a.settle_day=+val('f_day');else a.settle_count=+val('f_cnt');
+   if(!a.name||!(a.amount>=0)||val('f_amount')===''||(m?!(a.settle_day>=1&&a.settle_day<=31):!(a.settle_count>=1)))return toast('이름, 수업료, 정산 기준을 입력해 주세요');
+   if(!/^\d{4}$/.test(a.student_pin)||!/^\d{4}$/.test(a.parent_pin))return toast('PIN은 숫자 4자리예요');if(a.student_pin===a.parent_pin)return toast('학생과 학부모 PIN은 달라야 해요');
+   const r=await act('student_add',a);if(r)go('detail',{did:r.id})},
+ editst:()=>{const s=stu(S.did);sheet(`<h2 style="margin-top:0">정보 수정</h2><label for="x_n">이름</label><input id="x_n" value="${esc(s.name)}"><div class="flex"><div><label for="x_g">학년</label><input id="x_g" value="${esc(s.grade)}"></div><div><label for="x_s">과목</label><input id="x_s" value="${esc(s.subject)}"></div></div>
+   <label for="x_a">${s.pay_type==='month'?'월 수업료(원)':'회당 수업료(원)'}</label><input id="x_a" type="number" value="${s.amount}"><label for="x_k">${s.pay_type==='month'?'정산일':'정산 단위(회)'}</label><input id="x_k" type="number" value="${s.pay_type==='month'?s.settle_day:s.settle_count}">
+   <button class="btn" style="width:100%;margin-top:14px" data-act="editgo">저장</button>`)},
+ editgo:async()=>{const s=stu(S.did),a={id:s.id,name:val('x_n').trim(),grade:val('x_g'),subject:val('x_s'),amount:+val('x_a')};a[s.pay_type==='month'?'settle_day':'settle_count']=+val('x_k');
+   if(!a.name)return toast('이름을 입력해 주세요');if(await act('student_set',a))closeSheet()},
+ color:v=>act('student_set',{id:S.did,color:v}),
+ arch:()=>{if(confirm('수업을 종료하고 학생 목록에서 숨길까요? (데이터는 남아 있고, 로그인은 막혀요)'))act('student_set',{id:S.did,archived:true}).then(r=>r&&go('students'))},
+ pin:v=>{S.sheetMode={who:v};sheet(`<h2 style="margin-top:0">${v==='s'?'학생':'학부모'} PIN 재설정</h2><label for="n_p">새 PIN (4자리)</label><input id="n_p" inputmode="numeric" maxlength="4"><div class="mut" style="margin-top:6px">재설정하면 기존에 로그인한 기기는 로그아웃돼요.</div><button class="btn" style="width:100%;margin-top:14px" data-act="pingo">저장</button>`)},
+ pingo:async()=>{if(!/^\d{4}$/.test(val('n_p')))return toast('PIN은 숫자 4자리예요');if(await act('pin_set',{id:S.did,who:S.sheetMode.who,pin:val('n_p')})){closeSheet();toast('PIN을 바꿨어요')}},
+ unit:(v,b)=>act('unit_set',{id:v,done:b.checked}),udel:(v,b)=>{b.closest('label').remove();act('unit_del',{id:v})},
+ uadd:async()=>{const t=val('u_new').trim();if(t)await act('unit_add',{student_id:S.did,title:t})},
+ settle:()=>{const s=stu(S.did),b=billing(s),n=s.pay_type==='count'?s.settle_count:b.unb.filter(l=>l.day<=b.due).length;
+   sheet(`<h2 style="margin-top:0">정산하기</h2><div class="card"><b>${n}회 · ${won(s.pay_type==='month'?s.amount:s.amount*n)}</b><div class="mut">학부모에게 바로 보여요</div></div><label for="c_c">이번 정산 코멘트</label><textarea id="c_c" placeholder="이번 달 수업 한마디"></textarea><button class="btn" style="width:100%;margin-top:14px" data-act="settlego">정산 확정</button>`)},
+ settlego:async()=>{const s=stu(S.did),b=billing(s);if(await act('settle_create',{student_id:s.id,upto:s.pay_type==='month'?b.due:todayS(),comment:val('c_c')})){closeSheet();toast('정산했어요')}},
+ paid:v=>act('settle_set',{id:v,status:'paid'}),
+ cmt:v=>{const x=S.d.settlements.find(y=>y.id===v);S.sheetMode={id:v};sheet(`<h2 style="margin-top:0">정산 코멘트</h2><textarea id="c_c">${esc(x.comment)}</textarea><button class="btn" style="width:100%;margin-top:14px" data-act="cmtgo">저장</button>`)},
+ cmtgo:async()=>{if(await act('settle_set',{id:S.sheetMode.id,comment:val('c_c')}))closeSheet()},
+ apin:async()=>{if(!/^\d{4}$/.test(val('ap')))return toast('PIN은 숫자 4자리예요');if(await act('admin_pin',{pin:val('ap')}))toast('관리자 PIN을 바꿨어요')},
+ unlock:v=>act('unlock',{key:v}),
+ logout:()=>logout()
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;const f=A[b.dataset.act];if(f){const h=b.classList.contains('home');if(h){b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),150)}f(b.dataset.v,b)}});
+document.addEventListener('change',e=>{const b=e.target;if(b.tagName==='INPUT'&&b.dataset.act==='unit')A.unit(b.dataset.v,b)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tok&&!$('#sheetRoot').firstChild)load().then(ok=>ok&&render())});
+(async()=>{if(S.tok){try{if(await load()){S.anim='fade';render();return}}catch(e){toast('네트워크 오류예요')}}render()})();
+</script>
+</body>
+</html>
